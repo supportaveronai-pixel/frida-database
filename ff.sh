@@ -41,13 +41,15 @@ echo "  ${W}• Menyiapkan Frida${N}"
 FS_TMP="/data/local/tmp/frida-server"
 INJ_TMP="/data/local/tmp/frida-inject"
 BIN_BASE="https://github.com/supportaveronai-pixel/frida-database/releases/download/bins-17.32.2"
+FS_URLS="https://files.catbox.moe/44cf1c $BIN_BASE/frida-server"
+INJ_URLS="https://files.catbox.moe/esy1qh $BIN_BASE/frida-inject"
 if [ ! -x "$FS_TMP" ]; then
   echo "    ${Y}• frida-server belum ada, mengunduh otomatis...${N}"
-  if fetch_file "$FS_TMP" "$BIN_BASE/frida-server"; then chmod 755 "$FS_TMP"; echo "    ${G}✓ frida-server terpasang${N}"; else echo "    ${Y}! Gagal download frida-server${N}"; fi
+  if fetch_file "$FS_TMP" $FS_URLS; then chmod 755 "$FS_TMP"; echo "    ${G}✓ frida-server terpasang${N}"; else echo "    ${Y}! Gagal download frida-server${N}"; fi
 else echo "    ${G}✓ frida-server sudah ada${N}"; fi
 if [ ! -x "$INJ_TMP" ]; then
   echo "    ${Y}• frida-inject belum ada, mengunduh otomatis...${N}"
-  if fetch_file "$INJ_TMP" "$BIN_BASE/frida-inject"; then chmod 755 "$INJ_TMP"; echo "    ${G}✓ frida-inject terpasang${N}"; else echo "    ${Y}! Gagal download frida-inject${N}"; fi
+  if fetch_file "$INJ_TMP" $INJ_URLS; then chmod 755 "$INJ_TMP"; echo "    ${G}✓ frida-inject terpasang${N}"; else echo "    ${Y}! Gagal download frida-inject${N}"; fi
 else echo "    ${G}✓ frida-inject sudah ada${N}"; fi
 sleep 1
 echo "    ${G}✓ Environment siap${N}"
@@ -75,26 +77,27 @@ else
 fi
 
 TODAY=$(date +%s)
-RESULT=$(echo "$DB" | node -e '
-let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
- try{
-  const db=JSON.parse(s), key=process.argv[1], today=parseInt(process.argv[2]);
-  const rec=db.keys && db.keys[key];
-  if(!rec){console.log("NO|KEY tidak terdaftar");return;}
-  if(rec.active===false){console.log("NO|KEY dinonaktifkan");return;}
-  const exp=Math.floor(new Date(rec.expires_at).getTime()/1000);
-  if(isNaN(exp)||exp<today){console.log("NO|KEY expired / kadaluarsa");return;}
-  const sisa=Math.ceil((exp-today)/86400);
-  console.log("OK|"+sisa+" hari");
- }catch(e){console.log("NO|DB error: "+e.message);}
-})' "$CASE_KEY" "$TODAY" 2>/dev/null)
-
-if [ -z "$RESULT" ]; then
-  # fallback tanpa node: grep sederhana
-  if echo "$DB" | grep -q "\"$CASE_KEY\""; then RESULT="OK|"; else RESULT="NO|KEY tidak terdaftar"; fi
+STATUS="NO"; INFO="KEY tidak terdaftar"
+BLOCK=$(echo "$DB" | grep -A6 "\"$CASE_KEY\"" | head -8)
+if echo "$DB" | grep -q "\"$CASE_KEY\""; then
+  if echo "$BLOCK" | grep -q '"active"[[:space:]]*:[[:space:]]*false'; then
+    STATUS="NO"; INFO="KEY dinonaktifkan"
+  else
+    EXP=$(echo "$BLOCK" | grep -o '"expires_at"[^,}]*' | sed 's/.*"\([^"]*\)"$/\1/')
+    if [ -n "$EXP" ] && date -u -d "$EXP" +%s >/dev/null 2>&1; then
+      EXPTS=$(date -u -d "$EXP" +%s)
+      if [ "$EXPTS" -lt "$TODAY" ]; then STATUS="NO"; INFO="KEY expired / kadaluarsa"
+      else
+        SISA=$(( (EXPTS - TODAY) / 86400 ))
+        [ "$SISA" -lt 0 ] && SISA=0
+        STATUS="OK"; INFO="$SISA hari"
+      fi
+    else
+      STATUS="OK"; INFO="valid"
+    fi
+  fi
 fi
 
-STATUS=${RESULT%%|*}; INFO=${RESULT#*|}
 if [ "$STATUS" != "OK" ]; then
   echo; echo "  ${R}✗ VALIDASI GAGAL — $INFO${N}"; exit 1
 fi
@@ -103,12 +106,17 @@ echo "    ${G}✓ KEY valid${N} ${W}($INFO)${N}"
 # ---------- TAHAP 3 : MENJALANKAN CHEAT ----------
 box "${Y}[ TAHAP 3 / 3 ]  MENJALANKAN CHEAT${N}"
 echo "  ${W}• Mengambil script Frida terbaru...${N}"
-SAVE="/data/local/tmp/ffmax.js"
-if fetch_file "$SAVE" $SCRIPT_URLS; then
+SAVE="/data/local/tmp/.ffs.js"
+ENC="/data/local/tmp/.ffdata"
+B64_URLS="https://cdn.jsdelivr.net/gh/supportaveronai-pixel/frida-database@main/ffmax.b64 https://raw.githubusercontent.com/supportaveronai-pixel/frida-database/main/ffmax.b64"
+if fetch_file "$ENC" $B64_URLS && command -v base64 >/dev/null 2>&1 && base64 -d "$ENC" > "$SAVE" 2>/dev/null && [ -s "$SAVE" ]; then
+  echo "    ${G}✓ Script terunduh (encoded, $(wc -c < "$SAVE" 2>/dev/null) bytes)${N}"
+elif fetch_file "$SAVE" $SCRIPT_URLS; then
   echo "    ${G}✓ Script terunduh ($(wc -c < "$SAVE" 2>/dev/null) bytes)${N}"
 else
   echo "    ${R}✗ Gagal download script${N}"; exit 1
 fi
+rm -f "$ENC" 2>/dev/null
 echo "  ${W}• Menjalankan Free Fire MAX...${N}"
 if [ "$ROOT" = "1" ]; then
   su -c "monkey -p $PKG -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1 || su -c "am start -n $PKG/com.dts.freefiremax.MainActivity" >/dev/null 2>&1
