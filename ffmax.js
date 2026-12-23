@@ -1,7 +1,16 @@
 // FF MAX 2.135.1 arm64 — Frida overlay Mod Menu
 // Menu muncul di atas game, ada tombol X untuk close & tombol "MOD" untuk buka lagi.
 
+function _log(msg) {
+  try {
+    var f = new File("/data/local/tmp/ff_menu.log", "a");
+    f.write("[FF] " + msg + "\n");
+    f.flush(); f.close();
+  } catch (e) {}
+}
+
 Java.perform(function () {
+  _log("script start");
   var cfg = {
     aim_enable: false, aim_silent: false, aim_collider: false, aim_line: false,
     aim_visible: true, aim_bone: "head", aim_fov: 300, aim_smooth: 0,
@@ -12,7 +21,7 @@ Java.perform(function () {
 
   var ActivityThread = Java.use("android.app.ActivityThread");
   var app = ActivityThread.currentApplication();
-  if (!app) { console.log("[FF] no application"); return; }
+  if (!app) { _log("no application"); return; }
   var ctx = app.getApplicationContext();
   var win = ctx.getSystemService("window");
   var Handler = Java.use("android.os.Handler");
@@ -54,9 +63,6 @@ Java.perform(function () {
     cb.setTextSize(14);
     cb.setChecked(!!cfg[key]);
     cb.setPadding(dp(8), dp(2), dp(8), dp(2));
-    cb.setOnCheckedChangeListener(null);
-    // gunakan OnClickListener via registerClass sekali
-    var l = Listener.$new(function (v) { }, null);
     cb.setTag(key);
     cb.setOnClickListener(checkListener);
     parent.addView(cb);
@@ -190,7 +196,7 @@ Java.perform(function () {
         fab.setOnClickListener(OpenListener.$new());
         win.addView(fab, makeParams(dp(64), dp(44), dp(16), dp(120)));
       }
-    } catch (e) { console.log("[FF] hide err " + e); }
+    } catch (e) { _log("hide err " + e); }
   }
 
   function showMenu() {
@@ -201,11 +207,11 @@ Java.perform(function () {
       menuView = buildMenu();
       var w = dp(260), h = dp(540);
       win.addView(menuView, makeParams(w, h, dp(24), dp(100)));
-      console.log("[FF] menu shown");
-    } catch (e) { console.log("[FF] show err " + e); }
+      _log("menu shown");
+    } catch (e) { _log("show err " + e); }
   }
 
   // jalankan di main thread
   showMenu();
-  console.log("[FF] overlay menu initialized; cheat_active=" + cfg.cheat_active);
+  _log("overlay initialized; cheat_active=" + cfg.cheat_active);
 });
