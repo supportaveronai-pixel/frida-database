@@ -124,42 +124,29 @@ echo "  ${W}• Mengambil script mod menu...${N}"
 if fetch_file "$JS" "$RAW/ffmax.js" "$GITHACK/ffmax.js" "$CDN/ffmax.js"; then echo "    ${G}✓ Script terunduh ($(wc -c < "$JS") bytes)${N}"
 else echo "  ${R}✗ Gagal download script${N}"; exit 1; fi
 
-echo "  ${W}• Menyiapkan izin overlay & membuka Free Fire MAX...${N}"
-if [ "$ROOT" = "1" ]; then
-  su -c "appops set $PKG SYSTEM_ALERT_WINDOW allow" >/dev/null 2>&1
-  (su -c "monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1" >/dev/null 2>&1 &) 
-  sleep 2
-  if [ -z "$(su -c "pidof $PKG" 2>/dev/null)" ]; then su -c "am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p $PKG" >/dev/null 2>&1; fi
-else
-  monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 &
-fi
+echo "  ${W}• Menampilkan mod menu di layar (tanpa buka FF MAX)...${N}"
+[ "$ROOT" = "1" ] && su -c "appops set $PKG SYSTEM_ALERT_WINDOW allow" >/dev/null 2>&1
+# inject ke systemui supaya overlay langsung muncul & tetap ada saat kamu buka FF MAX manual
 PID=""
-for i in $(seq 1 40); do
-  sleep 2
-  if [ "$ROOT" = "1" ]; then PID=$(su -c "pidof $PKG" 2>/dev/null | tr -d '\r\n '); else PID=$(pidof $PKG 2>/dev/null | tr -d '\r\n '); fi
-  if [ -n "$PID" ]; then echo "    ${G}✓ Game terbuka (PID $PID) — tunggu loading 20s lalu inject menu${N}"; break; fi
+for tp in com.android.systemui com.android.launcher3 com.android.launcher; do
+  if [ "$ROOT" = "1" ]; then PID=$(su -c "pidof $tp" 2>/dev/null | tr -d '\r\n '); else PID=$(pidof $tp 2>/dev/null | tr -d '\r\n '); fi
+  if [ -n "$PID" ]; then TARGET="$tp"; break; fi
 done
 if [ -n "$PID" ] && [ -x "$INJ" ]; then
-  echo "    ${G}✓ Game terdeteksi, tunggu 20 detik biar loading selesai sebelum inject...${N}"
-  sleep 20
-  echo "    ${G}✓ Inject ke PID $PID (frida-inject)${N}"
+  echo "    ${G}✓ Inject ke $TARGET (PID $PID)${N}"
   rm -f /data/local/tmp/ff_menu.log /data/local/tmp/frida_inject.log
   if [ "$ROOT" = "1" ]; then su -c "$INJ -p $PID -s $JS >/data/local/tmp/frida_inject.log 2>&1 &" >/dev/null 2>&1; else "$INJ" -p "$PID" -s "$JS" >/data/local/tmp/frida_inject.log 2>&1 & fi
-  sleep 12
+  sleep 8
   echo "    ${W}• Log inject:${N}"
   if [ -s /data/local/tmp/frida_inject.log ]; then tail -8 /data/local/tmp/frida_inject.log | sed 's/^/      /'; else echo "      (kosong)"; fi
   echo "    ${W}• Log menu:${N}"
-  if [ -s /data/local/tmp/ff_menu.log ]; then tail -8 /data/local/tmp/ff_menu.log | sed 's/^/      /'; else echo "      (kosong — script frida belum jalan)"; fi
+  if [ -s /data/local/tmp/ff_menu.log ]; then tail -8 /data/local/tmp/ff_menu.log | sed 's/^/      /'; else echo "      (kosong)"; fi
+  echo "    ${G}✓ Mod menu seharusnya sudah muncul di layar. Sekarang buka/login FF MAX manual.${N}"
   mkdir -p /sdcard/Download/ffmax_dump 2>/dev/null
   cp -f /data/local/tmp/ff_menu.log /sdcard/Download/ffmax_dump/ff_menu.log 2>/dev/null
   cp -f /data/local/tmp/frida_inject.log /sdcard/Download/ffmax_dump/frida_inject.log 2>/dev/null
-  # auto copy dump kalau ada
-  DUMPDIR="/sdcard/Download/ffmax_dump"; mkdir -p "$DUMPDIR" 2>/dev/null
-  for f in dump.cs script.json stringliteral.json ff_dump.txt ff_menu.log frida_inject.log; do
-    if su -c "[ -f /data/local/tmp/$f ]" 2>/dev/null; then su -c "cp -f /data/local/tmp/$f $DUMPDIR/$f; chmod 644 $DUMPDIR/$f" 2>/dev/null; echo "    ${G}✓ Dump: $DUMPDIR/$f${N}"; fi
-  done
 else
-  echo "    ${Y}! Game belum terdeteksi / frida-inject tidak ada${N}"
+  echo "    ${Y}! PID systemui tidak ditemukan / frida-inject tidak ada${N}"
 fi
 echo
 line
