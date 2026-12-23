@@ -41,10 +41,10 @@ echo "  ${W}• Menyiapkan native overlay (ELF arm64, ringan)...${N}"
 MAGIC=""; BVER=""
 [ -f "$BIN" ] && MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
 [ -x "$BIN" ] && BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
-if [ "$MAGIC" != "7f454c46" ] || [ "$BVER" != "ffnative_ver_1.0.3" ]; then
+if [ "$MAGIC" != "7f454c46" ] || [ "$BVER" != "ffnative_ver_1.0.4" ]; then
   rm -f "$BIN" 2>/dev/null
   FETCH_T=180
-  if fetch_file "$BIN" "$RAW/ffmax_native?v=103" "$GITHACK/ffmax_native?v=103" "$CDN/ffmax_native?v=103"; then
+  if fetch_file "$BIN" "$RAW/ffmax_native?v=104" "$GITHACK/ffmax_native?v=104" "$CDN/ffmax_native?v=104"; then
     echo "    ${G}✓ Binary terunduh ($(wc -c < "$BIN") bytes)${N}"
   else echo "  ${R}✗ Gagal download binary${N}"; exit 1; fi
 else
@@ -111,21 +111,7 @@ echo "$EXPTS" > "$EXPFILE" 2>/dev/null
 
 # ---------- TAHAP 3 ----------
 box "${Y}[ TAHAP 3 / 3 ]  MENJALANKAN CHEAT${N}"
-echo "  ${W}• Menunggu Free Fire MAX dibuka (oleh kamu)...${N}"
-PID=""
-for i in $(seq 1 150); do
-  sleep 2
-  PID=$(pidof "$PKG" 2>/dev/null | tr -d '\r\n ')
-  if [ -n "$PID" ]; then
-    echo "    ${G}✓ Free Fire MAX terdeteksi (PID $PID)${N}"
-    break
-  fi
-done
-if [ -z "$PID" ]; then
-  echo "    ${Y}! Free Fire MAX tidak dibuka dalam 5 menit${N}"
-  echo; line; echo "  ${Y}Jalankan ulang ff.sh lalu buka FF MAX${N}"; line; exit 1
-fi
-sleep 4
+echo "  ${W}• Menjalankan native overlay...${N}"
 pkill -f "/data/local/tmp/ffmax_native" >/dev/null 2>&1
 rm -f /data/local/tmp/ffnative.log
 if command -v setsid >/dev/null 2>&1; then
@@ -137,7 +123,7 @@ sleep 2
 BPID=$(pidof ffmax_native 2>/dev/null | tr -d '\r\n ')
 if [ -n "$BPID" ]; then
   echo "    ${G}✓ Native overlay aktif (PID $BPID)${N}"
-  echo "    ${G}✓ Mod Menu tampil di atas Free Fire MAX — tab: AimBot/Visuals/Misc/Setting/About${N}"
+  echo "    ${G}✓ Mod Menu langsung muncul di layar — buka FF MAX kapan saja${N}"
 else
   echo "  ${R}✗ Native overlay gagal jalan. Log:${N}"
   tail -8 /data/local/tmp/ffnative.log 2>/dev/null | sed 's/^/      /'
