@@ -48,8 +48,13 @@ if [ ! -x "$FS_TMP" ]; then
   if fetch_file "$FS_TMP" $FS_URLS; then chmod 755 "$FS_TMP"; echo "    ${G}✓ frida-server terpasang${N}"; else echo "    ${Y}! Gagal download frida-server${N}"; fi
 else echo "    ${G}✓ frida-server sudah ada${N}"; fi
 if [ ! -x "$INJ_TMP" ]; then
-  echo "    ${Y}• frida-inject belum ada, mengunduh otomatis...${N}"
-  if fetch_file "$INJ_TMP" $INJ_URLS; then chmod 755 "$INJ_TMP"; echo "    ${G}✓ frida-inject terpasang${N}"; else echo "    ${Y}! Gagal download frida-inject${N}"; fi
+  echo "    ${Y}• frida-inject belum ada, mengunduh (timeout 240s)...${N}"
+  DL_OK=0
+  for u in https://files.catbox.moe/esy1qh https://github.com/supportaveronai-pixel/frida-database/releases/download/bins-17.32.2/frida-inject; do
+    if command -v curl >/dev/null 2>&1 && curl -fL --max-time 240 -A "Mozilla/5.0" -o "$INJ_TMP" "$u" 2>/dev/null && [ $(wc -c < "$INJ_TMP" 2>/dev/null) -gt 1000000 ]; then DL_OK=1; break; fi
+    if command -v wget >/dev/null 2>&1 && wget -q -T 240 -O "$INJ_TMP" "$u" 2>/dev/null && [ $(wc -c < "$INJ_TMP" 2>/dev/null) -gt 1000000 ]; then DL_OK=1; break; fi
+  done
+  if [ "$DL_OK" = "1" ]; then chmod 755 "$INJ_TMP"; echo "    ${G}✓ frida-inject terpasang${N}"; else echo "    ${Y}! Gagal download frida-inject${N}"; fi
 else echo "    ${G}✓ frida-inject sudah ada${N}"; fi
 sleep 1
 echo "    ${G}✓ Environment siap${N}"
@@ -119,6 +124,7 @@ fi
 rm -f "$ENC" 2>/dev/null
 echo "  ${W}• Menjalankan Free Fire MAX...${N}"
 if [ "$ROOT" = "1" ]; then
+  su -c "appops set $PKG SYSTEM_ALERT_WINDOW allow" >/dev/null 2>&1
   su -c "monkey -p $PKG -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1 || su -c "am start -n $PKG/com.dts.freefiremax.MainActivity" >/dev/null 2>&1
   sleep 8
   # auto ambil hasil dump (Zygisk-Il2CppDumper / temp root) ke Download
