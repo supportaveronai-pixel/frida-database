@@ -16,9 +16,9 @@ fetch_file(){
   out="$1"; shift
   for attempt in 1 2; do
     for u in "$@"; do
-      if command -v curl >/dev/null 2>&1 && curl -fsSL -m 60 -A "Mozilla/5.0" -o "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
-      if command -v wget >/dev/null 2>&1 && wget -q -T 60 -U "Mozilla/5.0" -O "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
-      if command -v busybox >/dev/null 2>&1 && busybox wget -q -T 60 -U "Mozilla/5.0" -O "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
+      if command -v curl >/dev/null 2>&1 && curl -fsSL -m ${FETCH_T:-90} -A "Mozilla/5.0" -o "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
+      if command -v wget >/dev/null 2>&1 && wget -q -T ${FETCH_T:-90} -U "Mozilla/5.0" -O "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
+      if command -v busybox >/dev/null 2>&1 && busybox wget -q -T ${FETCH_T:-90} -U "Mozilla/5.0" -O "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
     done
     sleep 2
   done
@@ -37,18 +37,28 @@ if pm list packages 2>/dev/null | grep -q "$PKG"; then echo "    ${G}✓ $PKG te
 
 if [ ! -x "$INJ" ] || [ $(wc -c < "$INJ" 2>/dev/null) -lt 50000000 ]; then
   echo "  ${W}• Menyiapkan frida-inject (5 part CDN)...${N}"
-  cat /data/local/tmp/.fi_part* > /data/local/tmp/.fi_all 2>/dev/null
-  rm -f /data/local/tmp/.fi_part* 2>/dev/null
+  rm -f /data/local/tmp/fi_part* /data/local/tmp/.fi_all 2>/dev/null
+  : > /data/local/tmp/.fi_all
+  FETCH_T=180
   OK=1
   for i in 0 1 2 3 4; do
     echo "    ${Y}• Part $i/4...${N}"
-    if fetch_file "/data/local/tmp/.fi_part$i" "$CDN/bin/fi_part$i" "$RAW/bin/fi_part$i" "$STATIC/bin/fi_part$i" "$GITHACK/bin/fi_part$i"; then :; else OK=0; break; fi
+    P="/data/local/tmp/fi_part$i"
+    rm -f "$P" 2>/dev/null
+    if fetch_file "$P" "$CDN/bin/fi_part$i" "$RAW/bin/fi_part$i" "$GITHACK/bin/fi_part$i"; then
+      SZ=$(wc -c < "$P" 2>/dev/null | tr -d ' ')
+      echo "      ${G}✓ $SZ bytes${N}"
+      cat "$P" >> /data/local/tmp/.fi_all
+      rm -f "$P" 2>/dev/null
+    else
+      echo "      ${R}✗ part $i gagal${N}"; OK=0; break
+    fi
   done
-  if [ "$OK" = "1" ]; then
-    cat /data/local/tmp/.fi_part0 /data/local/tmp/.fi_part1 /data/local/tmp/.fi_part2 /data/local/tmp/.fi_part3 /data/local/tmp/.fi_part4 > "$INJ"
-    rm -f /data/local/tmp/.fi_part* 2>/dev/null
+  if [ "$OK" = "1" ] && [ $(wc -c < /data/local/tmp/.fi_all 2>/dev/null) -gt 50000000 ]; then
+    mv -f /data/local/tmp/.fi_all "$INJ"
     chmod 755 "$INJ"
   fi
+  FETCH_T=90
   if [ -x "$INJ" ] && [ $(wc -c < "$INJ" 2>/dev/null) -gt 50000000 ]; then
     echo "    ${G}✓ frida-inject siap ($(wc -c < "$INJ") bytes)${N}"
   else
