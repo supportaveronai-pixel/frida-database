@@ -43,31 +43,36 @@ if [ -f "$INJ" ]; then CUR_SZ=$(wc -c "$INJ" 2>/dev/null | tr -d ' '); fi
 if [ -x "$INJ" ]; then CUR_VER=$("$INJ" --version 2>/dev/null | head -1 | tr -d '\r\n '); fi
 if [ ! -x "$INJ" ] || [ "$CUR_SZ" != "85575968" ] || [ "$CUR_VER" != "17.32.2" ]; then
   echo "  ${W}• Menyiapkan frida-inject 17.32.2 (5 part CDN, 85 MB)...${N}"
-  echo "    ${Y}• (file lama: ${CUR_SZ:-0} bytes, versi: ${CUR_VER:-?} — dihapus & unduh ulang)${N}"
-  rm -f "$INJ" /data/local/tmp/.fi_all 2>/dev/null
-  : > /data/local/tmp/.fi_all
+  rm -f "$INJ" /data/local/tmp/fi_part* /data/local/tmp/.fi_all 2>/dev/null
   FETCH_T=180
   OK=1
   for i in 0 1 2 3 4; do
-    echo "    ${Y}• Part $i/4...${N}"
+    if [ "$i" = "4" ]; then EXPECT=17115196; else EXPECT=17115193; fi
     P="/data/local/tmp/fi_part$i"
-    rm -f "$P" 2>/dev/null
-    if fetch_file "$P" "$CDN/bin/fi_part$i" "$RAW/bin/fi_part$i" "$GITHACK/bin/fi_part$i"; then
-      SZ=$(wc -c < "$P" 2>/dev/null | tr -d ' ')
-      echo "      ${G}✓ $SZ bytes${N}"
-      cat "$P" >> /data/local/tmp/.fi_all
+    GOT=0
+    for try in 1 2 3; do
+      echo "    ${Y}• Part $i/4 (percobaan $try)...${N}"
       rm -f "$P" 2>/dev/null
-    else
-      echo "      ${R}✗ part $i gagal${N}"; OK=0; break
-    fi
+      if fetch_file "$P" "$CDN/bin/fi_part$i" "$RAW/bin/fi_part$i" "$GITHACK/bin/fi_part$i"; then
+        SZ=$(wc -c "$P" 2>/dev/null | tr -d ' ')
+        echo "      ukuran: ${SZ:-0} bytes (harus $EXPECT)"
+        if [ "${SZ:-0}" = "$EXPECT" ]; then GOT=1; break; fi
+        echo "      ${Y}! ukuran salah, ulangi...${N}"
+      else
+        echo "      ${R}✗ download gagal${N}"
+      fi
+    done
+    if [ "$GOT" != "1" ]; then echo "    ${R}✗ Part $i gagal / tidak lengkap${N}"; OK=0; break; fi
   done
-  ALL_SZ=$(wc -c < /data/local/tmp/.fi_all 2>/dev/null | tr -d ' ')
-  echo "    ${W}• Total part: ${ALL_SZ:-0} bytes (harus 85575968)${N}"
-  if [ "$OK" = "1" ] && [ "${ALL_SZ:-0}" = "85575968" ]; then
-    mv -f /data/local/tmp/.fi_all "$INJ"
+  if [ "$OK" = "1" ]; then
+    cat /data/local/tmp/fi_part0 /data/local/tmp/fi_part1 /data/local/tmp/fi_part2 /data/local/tmp/fi_part3 /data/local/tmp/fi_part4 > "$INJ"
+    rm -f /data/local/tmp/fi_part* 2>/dev/null
     chmod 755 "$INJ"
-  else
-    echo "    ${Y}! Total part tidak lengkap — cek storage HP (butuh ~90MB kosong)${N}"
+  fi
+  ALL_SZ=$(wc -c "$INJ" 2>/dev/null | tr -d ' ')
+  echo "    ${W}• Total: ${ALL_SZ:-0} bytes (harus 85575968)${N}"
+  if [ "${ALL_SZ:-0}" != "85575968" ]; then
+    echo "    ${Y}! Total tidak lengkap — cek storage HP${N}"
     rm -f "$INJ"
   fi
   FETCH_T=90
