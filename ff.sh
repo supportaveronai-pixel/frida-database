@@ -39,7 +39,7 @@ if pm list packages 2>/dev/null | grep -q "$PKG"; then echo "    ${G}✓ $PKG te
 rm -f /data/local/tmp/frida-server /data/local/tmp/frida-server.xz /data/local/tmp/.ff.gz /data/local/tmp/.fi_all /data/local/tmp/fi_part* /data/local/tmp/.fi16_all /data/local/tmp/fi16_part* 2>/dev/null
 CUR_SZ=0
 CUR_VER=""
-if [ -f "$INJ" ]; then CUR_SZ=$(wc -c "$INJ" 2>/dev/null | tr -d ' '); fi
+if [ -f "$INJ" ]; then CUR_SZ=$(wc -c "$INJ" 2>/dev/null | awk '{print $1}'); fi
 if [ -x "$INJ" ]; then CUR_VER=$("$INJ" --version 2>/dev/null | head -1 | tr -d '\r\n '); fi
 if [ ! -x "$INJ" ] || [ "$CUR_SZ" != "85575968" ] || [ "$CUR_VER" != "17.32.2" ]; then
   echo "  ${W}• Menyiapkan frida-inject 17.32.2 (5 part CDN, 85 MB)...${N}"
@@ -54,7 +54,7 @@ if [ ! -x "$INJ" ] || [ "$CUR_SZ" != "85575968" ] || [ "$CUR_VER" != "17.32.2" ]
       echo "    ${Y}• Part $i/4 (percobaan $try)...${N}"
       rm -f "$P" 2>/dev/null
       if fetch_file "$P" "$CDN/bin/fi_part$i" "$RAW/bin/fi_part$i" "$GITHACK/bin/fi_part$i"; then
-        SZ=$(wc -c "$P" 2>/dev/null | tr -d ' ')
+        SZ=$(wc -c "$P" 2>/dev/null | awk '{print $1}')
         echo "      ukuran: ${SZ:-0} bytes (harus $EXPECT)"
         if [ "${SZ:-0}" = "$EXPECT" ]; then GOT=1; break; fi
         echo "      ${Y}! ukuran salah, ulangi...${N}"
@@ -69,7 +69,7 @@ if [ ! -x "$INJ" ] || [ "$CUR_SZ" != "85575968" ] || [ "$CUR_VER" != "17.32.2" ]
     rm -f /data/local/tmp/fi_part* 2>/dev/null
     chmod 755 "$INJ"
   fi
-  ALL_SZ=$(wc -c "$INJ" 2>/dev/null | tr -d ' ')
+  ALL_SZ=$(wc -c "$INJ" 2>/dev/null | awk '{print $1}')
   echo "    ${W}• Total: ${ALL_SZ:-0} bytes (harus 85575968)${N}"
   if [ "${ALL_SZ:-0}" != "85575968" ]; then
     echo "    ${Y}! Total tidak lengkap — cek storage HP${N}"
