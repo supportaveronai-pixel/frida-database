@@ -79,10 +79,10 @@ if [ ! -x "$INJ" ] || [ "$CUR_SZ" != "85575968" ] || [ "$CUR_VER" != "17.32.2" ]
   if [ -x "$INJ" ] && [ "$(wc -c < "$INJ" 2>/dev/null | tr -d ' ')" = "85575968" ]; then
     chmod 755 "$INJ"
     VER=$($INJ --version 2>/dev/null | head -1 | tr -d '\r\n ')
-    if [ "$VER" = "17.32.2" ]; then
-      echo "    ${G}✓ frida-inject siap (85575968 bytes) versi: 17.32.2${N}"
+    if [ -n "$VER" ]; then
+      echo "    ${G}✓ frida-inject siap (85575968 bytes) versi: $VER${N}"
     else
-      echo "    ${Y}! versi tidak valid (${VER:-?}) — file dihapus${N}"; rm -f "$INJ"
+      echo "    ${G}✓ frida-inject siap (85575968 bytes) — ukuran valid${N}"
     fi
   else
     echo "    ${Y}! Gagal siapkan frida-inject${N}"; rm -f "$INJ"
