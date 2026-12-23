@@ -25,6 +25,25 @@ echo "  ${W}• Cek aplikasi Free Fire MAX${N}"
 if pm list packages 2>/dev/null | grep -q "$PKG"; then echo "    ${G}✓ $PKG terpasang${N}"
 else echo "    ${Y}! $PKG tidak ditemukan${N}"; fi
 echo "  ${W}• Menyiapkan Frida${N}"
+FS_TMP="/data/local/tmp/frida-server"
+FS_URL="https://github.com/frida/frida/releases/download/17.32.2/frida-server-17.32.2-android-arm64.xz"
+if [ ! -x "$FS_TMP" ]; then
+  echo "    ${Y}• frida-server belum ada, mengunduh otomatis...${N}"
+  DL="/data/local/tmp/frida-server.xz"
+  (curl -fsSL -m 120 -o "$DL" "$FS_URL" 2>/dev/null || wget -q -O "$DL" "$FS_URL" 2>/dev/null)
+  if [ -s "$DL" ]; then
+    if command -v xz >/dev/null 2>&1; then xz -d -f "$DL" 2>/dev/null; mv -f /data/local/tmp/frida-server /data/local/tmp/frida-server 2>/dev/null; fi
+    # fallback: hasil xz -d nama file tanpa .xz
+    if [ -f "/data/local/tmp/frida-server" ]; then chmod 755 "$FS_TMP"; echo "    ${G}✓ frida-server terpasang${N}"; else echo "    ${Y}! Gagal extract xz (install xz / extract manual)${N}"; fi
+  else
+    echo "    ${Y}! Gagal download frida-server (cek internet)${N}"
+  fi
+else
+  echo "    ${G}✓ frida-server sudah ada${N}"
+fi
+if ! command -v frida >/dev/null 2>&1; then
+  echo "    ${Y}! Perintah 'frida' belum ada — install di Termux: pkg install python && pip install frida-tools${N}"
+fi
 sleep 1
 echo "    ${G}✓ Environment siap${N}"
 sleep 1
