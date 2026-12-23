@@ -6,6 +6,13 @@
       "duration": "30d",
       "active": true,
       "used_by": null
+    },
+    "FRIDA-S0JRM": {
+      "created_at": "2026-12-23T04:34:13.104937+00:00",
+      "expires_at": "2026-12-24T04:34:13.104937+00:00",
+      "duration": "1d",
+      "active": true,
+      "used_by": null
     }
   }
 }
