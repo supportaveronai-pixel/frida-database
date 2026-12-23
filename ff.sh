@@ -41,10 +41,10 @@ echo "  ${W}• Menyiapkan native overlay (ELF arm64, ringan)...${N}"
 MAGIC=""; BVER=""
 [ -f "$BIN" ] && MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
 [ -x "$BIN" ] && BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n ')
-if [ "$MAGIC" != "7f454c46" ] || [ "$BVER" != "ffmax_native 1.0.1" ]; then
+if [ "$MAGIC" != "7f454c46" ] || [ "$BVER" != "ffmax_native 1.0.2" ]; then
   rm -f "$BIN" 2>/dev/null
   FETCH_T=180
-  if fetch_file "$BIN" "$RAW/ffmax_native?v=101" "$GITHACK/ffmax_native?v=101" "$CDN/ffmax_native?v=101"; then
+  if fetch_file "$BIN" "$RAW/ffmax_native?v=102" "$GITHACK/ffmax_native?v=102" "$CDN/ffmax_native?v=102"; then
     echo "    ${G}✓ Binary terunduh ($(wc -c < "$BIN") bytes)${N}"
   else echo "  ${R}✗ Gagal download binary${N}"; exit 1; fi
 else
