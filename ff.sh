@@ -125,12 +125,19 @@ for i in $(seq 1 180); do
   if [ -n "$PID" ]; then echo "    ${G}✓ Game terdeteksi (PID $PID)${N}"; break; fi
 done
 if [ -n "$PID" ] && [ -x "$INJ" ]; then
+  echo "    ${G}✓ Game terdeteksi, tunggu 20 detik biar loading selesai sebelum inject...${N}"
+  sleep 20
   echo "    ${G}✓ Inject ke PID $PID (frida-inject)${N}"
-  if [ "$ROOT" = "1" ]; then su -c "$INJ -p $PID -s $JS" >/dev/null 2>&1 & else "$INJ" -p "$PID" -s "$JS" >/dev/null 2>&1 & fi
-  sleep 8
+  rm -f /data/local/tmp/ff_menu.log
+  if [ "$ROOT" = "1" ]; then su -c "nohup $INJ -p $PID -s $JS >/data/local/tmp/frida_inject.log 2>&1 &" >/dev/null 2>&1; else nohup "$INJ" -p "$PID" -s "$JS" >/data/local/tmp/frida_inject.log 2>&1 & fi
+  sleep 10
+  if [ -f /data/local/tmp/ff_menu.log ]; then
+    echo "    ${G}✓ Log menu:${N}"; tail -5 /data/local/tmp/ff_menu.log | sed 's/^/      /'
+    cp -f /data/local/tmp/ff_menu.log /sdcard/Download/ffmax_dump/ff_menu.log 2>/dev/null
+  fi
   # auto copy dump kalau ada
   DUMPDIR="/sdcard/Download/ffmax_dump"; mkdir -p "$DUMPDIR" 2>/dev/null
-  for f in dump.cs script.json stringliteral.json ff_dump.txt; do
+  for f in dump.cs script.json stringliteral.json ff_dump.txt ff_menu.log frida_inject.log; do
     if su -c "[ -f /data/local/tmp/$f ]" 2>/dev/null; then su -c "cp -f /data/local/tmp/$f $DUMPDIR/$f; chmod 644 $DUMPDIR/$f" 2>/dev/null; echo "    ${G}✓ Dump: $DUMPDIR/$f${N}"; fi
   done
 else
