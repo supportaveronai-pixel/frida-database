@@ -54,7 +54,20 @@ chmod 755 "$BIN"
 MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
 if [ "$MAGIC" != "7f454c46" ]; then echo "  ${R}✗ File binary tidak valid${N}"; rm -f "$BIN"; exit 1; fi
 BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
+if [ "$BVER" != "ffnative_ver_1.0.4" ]; then
+  echo "    ${Y}! Versi lama terdeteksi (${BVER:-?}), unduh ulang pakai cache-buster...${N}"
+  rm -f "$BIN"
+  NOWQ=$(date +%s)
+  FETCH_T=180
+  fetch_file "$BIN" "$RAW/ffmax_native?t=$NOWQ" "$GITHACK/ffmax_native?t=$NOWQ" "$CDN/ffmax_native?t=$NOWQ" "$STATIC/ffmax_native?t=$NOWQ"
+  chmod 755 "$BIN"
+  BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
+fi
 echo "    ${W}• Versi: ${BVER:-?}${N}"
+if [ "$BVER" != "ffnative_ver_1.0.4" ]; then
+  echo "  ${R}✗ Gagal dapat binary v1.0.4 (masih ${BVER:-?}). Coba lagi / ganti jaringan.${N}"
+  exit 1
+fi
 # pastikan bisa dieksekusi di arm64
 if [ "$(uname -m)" != "aarch64" ]; then echo "    ${Y}! Perangkat bukan arm64 ($(uname -m)) — cheat ini untuk arm64${N}"; fi
 echo "    ${G}✓ Environment siap${N}"
