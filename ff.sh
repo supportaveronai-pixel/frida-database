@@ -161,8 +161,12 @@ echo "    ${W}• Log:${N}"
 tail -20 /data/local/tmp/ffnative.log 2>/dev/null | sed 's/^/      /'
 mkdir -p /sdcard/Download/ffmax_dump 2>/dev/null
 cp -f /data/local/tmp/ffnative.log /sdcard/Download/ffmax_dump/ffnative.log 2>/dev/null
+cp -f /data/local/tmp/ffnative.log /sdcard/Download/ffnative.log 2>/dev/null
+# salin log otomatis selama 3 menit (biar setelah masuk match log terbaru ada di Download)
+nohup sh -c 'for i in $(seq 1 90); do sleep 2; cp -f /data/local/tmp/ffnative.log /sdcard/Download/ffnative.log 2>/dev/null; cp -f /data/local/tmp/ffnative.log /sdcard/Download/ffmax_dump/ffnative.log 2>/dev/null; done' >/dev/null 2>&1 &
 echo
 line
 echo "  ${G}✅ SELESAI — NATIVE MOD MENU AKTIF${N}"
+echo "  ${W}Log otomatis: /sdcard/Download/ffnative.log${N}"
 echo "  Key: $KEY | $INFO"
 line
