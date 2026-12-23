@@ -91,7 +91,7 @@ if [ "$ROOT" = "1" ]; then
   # auto ambil hasil dump (Zygisk-Il2CppDumper / temp root) ke Download
   DUMPDIR="/sdcard/Download/ffmax_dump"
   mkdir -p "$DUMPDIR" 2>/dev/null
-  for f in dump.cs script.json stringliteral.json; do
+  for f in dump.cs script.json stringliteral.json ff_dump.txt; do
     if su -c "[ -f /data/local/tmp/$f ]" 2>/dev/null; then
       su -c "cp -f /data/local/tmp/$f $DUMPDIR/$f" 2>/dev/null
       su -c "chmod 644 $DUMPDIR/$f" 2>/dev/null
