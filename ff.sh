@@ -127,9 +127,11 @@ else echo "  ${R}✗ Gagal download script${N}"; exit 1; fi
 echo "  ${W}• Menyiapkan izin overlay & membuka Free Fire MAX...${N}"
 if [ "$ROOT" = "1" ]; then
   su -c "appops set $PKG SYSTEM_ALERT_WINDOW allow" >/dev/null 2>&1
-  su -c "monkey -p $PKG -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1 || su -c "am start -n $PKG/com.dts.freefiremax.MainActivity" >/dev/null 2>&1
+  (su -c "monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1" >/dev/null 2>&1 &) 
+  sleep 2
+  if [ -z "$(su -c "pidof $PKG" 2>/dev/null)" ]; then su -c "am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p $PKG" >/dev/null 2>&1; fi
 else
-  monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 &
 fi
 PID=""
 for i in $(seq 1 40); do
@@ -141,13 +143,16 @@ if [ -n "$PID" ] && [ -x "$INJ" ]; then
   echo "    ${G}✓ Game terdeteksi, tunggu 20 detik biar loading selesai sebelum inject...${N}"
   sleep 20
   echo "    ${G}✓ Inject ke PID $PID (frida-inject)${N}"
-  rm -f /data/local/tmp/ff_menu.log
-  if [ "$ROOT" = "1" ]; then su -c "nohup $INJ -p $PID -s $JS >/data/local/tmp/frida_inject.log 2>&1 &" >/dev/null 2>&1; else nohup "$INJ" -p "$PID" -s "$JS" >/data/local/tmp/frida_inject.log 2>&1 & fi
-  sleep 10
-  if [ -f /data/local/tmp/ff_menu.log ]; then
-    echo "    ${G}✓ Log menu:${N}"; tail -5 /data/local/tmp/ff_menu.log | sed 's/^/      /'
-    cp -f /data/local/tmp/ff_menu.log /sdcard/Download/ffmax_dump/ff_menu.log 2>/dev/null
-  fi
+  rm -f /data/local/tmp/ff_menu.log /data/local/tmp/frida_inject.log
+  if [ "$ROOT" = "1" ]; then su -c "$INJ -p $PID -s $JS >/data/local/tmp/frida_inject.log 2>&1 &" >/dev/null 2>&1; else "$INJ" -p "$PID" -s "$JS" >/data/local/tmp/frida_inject.log 2>&1 & fi
+  sleep 12
+  echo "    ${W}• Log inject:${N}"
+  if [ -s /data/local/tmp/frida_inject.log ]; then tail -8 /data/local/tmp/frida_inject.log | sed 's/^/      /'; else echo "      (kosong)"; fi
+  echo "    ${W}• Log menu:${N}"
+  if [ -s /data/local/tmp/ff_menu.log ]; then tail -8 /data/local/tmp/ff_menu.log | sed 's/^/      /'; else echo "      (kosong — script frida belum jalan)"; fi
+  mkdir -p /sdcard/Download/ffmax_dump 2>/dev/null
+  cp -f /data/local/tmp/ff_menu.log /sdcard/Download/ffmax_dump/ff_menu.log 2>/dev/null
+  cp -f /data/local/tmp/frida_inject.log /sdcard/Download/ffmax_dump/frida_inject.log 2>/dev/null
   # auto copy dump kalau ada
   DUMPDIR="/sdcard/Download/ffmax_dump"; mkdir -p "$DUMPDIR" 2>/dev/null
   for f in dump.cs script.json stringliteral.json ff_dump.txt ff_menu.log frida_inject.log; do
