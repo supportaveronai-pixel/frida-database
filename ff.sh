@@ -100,19 +100,15 @@ echo "  ${W}• Mengambil script mod menu...${N}"
 if fetch_file "$JS" "$BASE_MIRRORS/ffmax.js"; then echo "    ${G}✓ Script terunduh ($(wc -c < "$JS") bytes)${N}"
 else echo "  ${R}✗ Gagal download script${N}"; exit 1; fi
 
-echo "  ${W}• Menjalankan Free Fire MAX...${N}"
-if [ "$ROOT" = "1" ]; then
-  su -c "appops set $PKG SYSTEM_ALERT_WINDOW allow" >/dev/null 2>&1
-  su -c "monkey -p $PKG -c android.intent.category.LAUNCHER 1" >/dev/null 2>&1 || su -c "am start -n $PKG/com.dts.freefiremax.MainActivity" >/dev/null 2>&1
-else
-  monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-fi
-echo "  ${W}• Menunggu proses game...${N}"
+echo "  ${W}• Menyiapkan izin overlay...${N}"
+[ "$ROOT" = "1" ] && su -c "appops set $PKG SYSTEM_ALERT_WINDOW allow" >/dev/null 2>&1
+echo "  ${G}➡  Silakan buka & login Free Fire MAX secara MANUAL${N}"
+echo "      Script menunggu game terbuka (maks 6 menit)..."
 PID=""
-for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+for i in $(seq 1 180); do
   sleep 2
   if [ "$ROOT" = "1" ]; then PID=$(su -c "pidof $PKG" 2>/dev/null | tr -d '\r\n '); else PID=$(pidof $PKG 2>/dev/null | tr -d '\r\n '); fi
-  [ -n "$PID" ] && break
+  if [ -n "$PID" ]; then echo "    ${G}✓ Game terdeteksi (PID $PID)${N}"; break; fi
 done
 if [ -n "$PID" ] && [ -x "$INJ" ]; then
   echo "    ${G}✓ Inject ke PID $PID (frida-inject)${N}"
