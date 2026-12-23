@@ -37,38 +37,43 @@ echo "  ${W}• Cek Free Fire MAX${N}"
 if pm list packages 2>/dev/null | grep -q "$PKG"; then echo "    ${G}✓ $PKG terpasang${N}"; else echo "    ${R}✗ $PKG tidak ditemukan${N}"; exit 1; fi
 
 echo "  ${W}• Menyiapkan native overlay (ELF arm64, ringan)...${N}"
-# unduh ulang jika belum ada / bukan ELF valid / versi lama
-MAGIC=""; BVER=""
-[ -f "$BIN" ] && MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
-[ -x "$BIN" ] && BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
-if [ "$MAGIC" != "7f454c46" ] || [ "$BVER" != "ffnative_ver_1.0.5" ]; then
-  rm -f "$BIN" 2>/dev/null
-  FETCH_T=180
-  if fetch_file "$BIN" "$RAW/ffmax_native?v=105" "$GITHACK/ffmax_native?v=105" "$CDN/ffmax_native?v=105"; then
-    echo "    ${G}✓ Binary terunduh ($(wc -c < "$BIN") bytes)${N}"
-  else echo "  ${R}✗ Gagal download binary${N}"; exit 1; fi
-else
-  echo "    ${G}✓ Binary sudah ada ($(wc -c < "$BIN") bytes)${N}"
-fi
-chmod 755 "$BIN"
-MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
-if [ "$MAGIC" != "7f454c46" ]; then echo "  ${R}✗ File binary tidak valid${N}"; rm -f "$BIN"; exit 1; fi
+chmod 755 "$BIN" 2>/dev/null
 BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
 if [ "$BVER" != "ffnative_ver_1.0.5" ]; then
-  echo "    ${Y}! Versi lama terdeteksi (${BVER:-?}), unduh ulang pakai cache-buster...${N}"
-  rm -f "$BIN"
-  NOWQ=$(date +%s)
-  FETCH_T=180
-  fetch_file "$BIN" "$RAW/ffmax_native?t=$NOWQ" "$GITHACK/ffmax_native?t=$NOWQ" "$CDN/ffmax_native?t=$NOWQ" "$STATIC/ffmax_native?t=$NOWQ"
-  chmod 755 "$BIN"
-  BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
+  echo "    ${W}• Mengunduh ffmax_native v1.0.5...${N}"
+  OKV=0
+  for attempt in 1 2 3 4; do
+    NOWQ=$(date +%s)
+    for u in "$RAW/ffmax_native?cb=${NOWQ}${attempt}" "$GITHACK/ffmax_native?cb=${NOWQ}${attempt}" "$CDN/ffmax_native?cb=${NOWQ}${attempt}" "$STATIC/ffmax_native?cb=${NOWQ}${attempt}" "https://github.com/supportaveronai-pixel/frida-database/raw/main/ffmax_native?cb=${NOWQ}${attempt}"; do
+      rm -f "$BIN" 2>/dev/null
+      FETCH_T=180
+      if command -v curl >/dev/null 2>&1; then curl -fsSL -m 180 -A "Mozilla/5.0" -o "$BIN" "$u" 2>/dev/null; fi
+      if [ ! -s "$BIN" ] && command -v wget >/dev/null 2>&1; then wget -q -T 180 -U "Mozilla/5.0" -O "$BIN" "$u" 2>/dev/null; fi
+      if [ ! -s "$BIN" ] && command -v busybox >/dev/null 2>&1; then busybox wget -q -T 180 -U "Mozilla/5.0" -O "$BIN" "$u" 2>/dev/null; fi
+      if [ -s "$BIN" ]; then
+        chmod 755 "$BIN" 2>/dev/null
+        BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
+        echo "      mirror ${attempt}: $(wc -c < "$BIN" 2>/dev/null) bytes -> ${BVER:-?}"
+        if [ "$BVER" = "ffnative_ver_1.0.5" ]; then OKV=1; break; fi
+      fi
+    done
+    [ "$OKV" = "1" ] && break
+    echo "      ${Y}! semua mirror masih versi lama, tunggu 3 detik lalu ulang...${N}"
+    sleep 3
+  done
+  if [ "$OKV" != "1" ]; then
+    echo "  ${R}✗ Gagal dapat binary v1.0.5 (masih ${BVER:-?}).${N}"
+    echo "    ${Y}Download manual ffmax_native_v105 dari bot, lalu:${N}"
+    echo "    su -c \"cp /sdcard/Download/ffmax_native_v105 /data/local/tmp/ffmax_native; chmod 755 /data/local/tmp/ffmax_native\""
+    exit 1
+  fi
+  echo "    ${G}✓ Binary v1.0.5 siap ($(wc -c < "$BIN") bytes)${N}"
+else
+  echo "    ${G}✓ Binary v1.0.5 sudah ada ($(wc -c < "$BIN") bytes)${N}"
 fi
 echo "    ${W}• Versi: ${BVER:-?}${N}"
-if [ "$BVER" != "ffnative_ver_1.0.5" ]; then
-  echo "  ${R}✗ Gagal dapat binary v1.0.5 (masih ${BVER:-?}). Coba lagi / ganti jaringan.${N}"
-  exit 1
-fi
-# pastikan bisa dieksekusi di arm64
+MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
+if [ "$MAGIC" != "7f454c46" ]; then echo "  ${R}✗ File binary tidak valid${N}"; rm -f "$BIN"; exit 1; fi
 if [ "$(uname -m)" != "aarch64" ]; then echo "    ${Y}! Perangkat bukan arm64 ($(uname -m)) — cheat ini untuk arm64${N}"; fi
 echo "    ${G}✓ Environment siap${N}"
 
