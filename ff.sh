@@ -111,7 +111,7 @@ echo "$KEY" > "$KEYFILE" 2>/dev/null
 # ---------- TAHAP 3 ----------
 box "${Y}[ TAHAP 3 / 3 ]  MENJALANKAN CHEAT${N}"
 echo "  ${W}• Mengambil script mod menu...${N}"
-if fetch_file "$JS" "$CDN/ffmax.js" "$RAW/ffmax.js" "$STATIC/ffmax.js" "$GITHACK/ffmax.js"; then echo "    ${G}✓ Script terunduh ($(wc -c < "$JS") bytes)${N}"
+if fetch_file "$JS" "$CDN/ffmax.js?v=2" "$RAW/ffmax.js?v=2" "$STATIC/ffmax.js?v=2" "$GITHACK/ffmax.js?v=2"; then echo "    ${G}✓ Script terunduh ($(wc -c < "$JS") bytes)${N}"
 else echo "  ${R}✗ Gagal download script${N}"; exit 1; fi
 
 echo "  ${W}• Menyiapkan izin overlay...${N}"
