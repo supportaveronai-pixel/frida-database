@@ -39,7 +39,7 @@ if pm list packages 2>/dev/null | grep -q "$PKG"; then echo "    ${G}✓ $PKG te
 echo "  ${W}• Menyiapkan native overlay (ELF arm64, ringan)...${N}"
 chmod 755 "$BIN" 2>/dev/null
 BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
-if [ "$BVER" != "ffnative_ver_1.0.5" ]; then
+if [ "$BVER" != "ffnative_ver_1.0.6" ]; then
   echo "    ${W}• Mengunduh ffmax_native v1.0.5...${N}"
   OKV=0
   for attempt in 1 2 3 4; do
@@ -54,7 +54,7 @@ if [ "$BVER" != "ffnative_ver_1.0.5" ]; then
         chmod 755 "$BIN" 2>/dev/null
         BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
         echo "      mirror ${attempt}: $(wc -c < "$BIN" 2>/dev/null) bytes -> ${BVER:-?}"
-        if [ "$BVER" = "ffnative_ver_1.0.5" ]; then OKV=1; break; fi
+        if [ "$BVER" = "ffnative_ver_1.0.6" ]; then OKV=1; break; fi
       fi
     done
     [ "$OKV" = "1" ] && break
