@@ -37,8 +37,11 @@ if pm list packages 2>/dev/null | grep -q "$PKG"; then echo "    ${G}✓ $PKG te
 
 # bersihkan sisa file lama yang makan storage
 rm -f /data/local/tmp/frida-server /data/local/tmp/frida-server.xz /data/local/tmp/.ff.gz /data/local/tmp/.fi_all /data/local/tmp/fi_part* /data/local/tmp/.fi16_all /data/local/tmp/fi16_part* 2>/dev/null
-if [ ! -x "$INJ" ] || [ $(wc -c < "$INJ" 2>/dev/null) -lt 85000000 ]; then
+CUR_SZ=$(wc -c < "$INJ" 2>/dev/null | tr -d ' ')
+CUR_VER=$("$INJ" --version 2>/dev/null | head -1 | tr -d '\r\n ')
+if [ ! -x "$INJ" ] || [ "$CUR_SZ" != "85575968" ] || [ "$CUR_VER" != "17.32.2" ]; then
   echo "  ${W}• Menyiapkan frida-inject 17.32.2 (5 part CDN, 85 MB)...${N}"
+  echo "    ${Y}• (file lama: ${CUR_SZ:-0} bytes, versi: ${CUR_VER:-?} — dihapus & unduh ulang)${N}"
   rm -f "$INJ" /data/local/tmp/.fi_all 2>/dev/null
   : > /data/local/tmp/.fi_all
   FETCH_T=180
@@ -58,7 +61,7 @@ if [ ! -x "$INJ" ] || [ $(wc -c < "$INJ" 2>/dev/null) -lt 85000000 ]; then
   done
   ALL_SZ=$(wc -c < /data/local/tmp/.fi_all 2>/dev/null | tr -d ' ')
   echo "    ${W}• Total part: ${ALL_SZ:-0} bytes (harus 85575968)${N}"
-  if [ "$OK" = "1" ] && [ "${ALL_SZ:-0}" -gt 85000000 ]; then
+  if [ "$OK" = "1" ] && [ "${ALL_SZ:-0}" = "85575968" ]; then
     mv -f /data/local/tmp/.fi_all "$INJ"
     chmod 755 "$INJ"
   else
@@ -66,12 +69,16 @@ if [ ! -x "$INJ" ] || [ $(wc -c < "$INJ" 2>/dev/null) -lt 85000000 ]; then
     rm -f "$INJ"
   fi
   FETCH_T=90
-  if [ -x "$INJ" ] && [ $(wc -c < "$INJ" 2>/dev/null) -gt 85000000 ]; then
+  if [ -x "$INJ" ] && [ "$(wc -c < "$INJ" 2>/dev/null | tr -d ' ')" = "85575968" ]; then
     chmod 755 "$INJ"
-    VER=$($INJ --version 2>/dev/null | head -1)
-    echo "    ${G}✓ frida-inject siap ($(wc -c < "$INJ") bytes) versi: ${VER:-?}${N}"
+    VER=$($INJ --version 2>/dev/null | head -1 | tr -d '\r\n ')
+    if [ "$VER" = "17.32.2" ]; then
+      echo "    ${G}✓ frida-inject siap (85575968 bytes) versi: 17.32.2${N}"
+    else
+      echo "    ${Y}! versi tidak valid (${VER:-?}) — file dihapus${N}"; rm -f "$INJ"
+    fi
   else
-    echo "    ${Y}! Gagal siapkan frida-inject${N}"
+    echo "    ${Y}! Gagal siapkan frida-inject${N}"; rm -f "$INJ"
   fi
 else
   echo "    ${G}✓ frida-inject sudah ada ($(wc -c < "$INJ") bytes)${N}"
