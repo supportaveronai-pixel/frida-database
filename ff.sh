@@ -135,8 +135,10 @@ done
 if [ -n "$PID" ] && [ -x "$INJ" ]; then
   echo "    ${G}✓ Inject ke $TARGET (PID $PID)${N}"
   rm -f /data/local/tmp/ff_menu.log /data/local/tmp/frida_inject.log
-  if [ "$ROOT" = "1" ]; then su -c "$INJ -p $PID -s $JS >/data/local/tmp/frida_inject.log 2>&1 &" >/dev/null 2>&1; else "$INJ" -p "$PID" -s "$JS" >/data/local/tmp/frida_inject.log 2>&1 & fi
+  if [ "$ROOT" = "1" ]; then su -c "$INJ -p $PID -s $JS" >/data/local/tmp/frida_inject.log 2>&1 & else "$INJ" -p "$PID" -s "$JS" >/data/local/tmp/frida_inject.log 2>&1 & fi
   sleep 8
+  ps -A 2>/dev/null | grep -i frida-inject | head -2 | sed 's/^/      /'
+  logcat -d -t 80 2>/dev/null | grep -iE "frida|agent" | tail -5 | sed 's/^/      /' 
   echo "    ${W}• Log inject:${N}"
   if [ -s /data/local/tmp/frida_inject.log ]; then tail -8 /data/local/tmp/frida_inject.log | sed 's/^/      /'; else echo "      (kosong)"; fi
   echo "    ${W}• Log menu:${N}"
