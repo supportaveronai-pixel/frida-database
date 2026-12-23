@@ -4,17 +4,23 @@ PKG="com.dts.freefiremax"
 INJ="/data/local/tmp/frida-inject"
 JS="/data/local/tmp/.ffs.js"
 KEYFILE="/data/local/tmp/.ff_key"
-BASE_MIRRORS="https://cdn.jsdelivr.net/gh/supportaveronai-pixel/frida-database@main https://raw.githubusercontent.com/supportaveronai-pixel/frida-database/main"
+CDN="https://cdn.jsdelivr.net/gh/supportaveronai-pixel/frida-database@main"
+RAW="https://raw.githubusercontent.com/supportaveronai-pixel/frida-database/main"
+STATIC="https://cdn.statically.io/gh/supportaveronai-pixel/frida-database/main"
+GITHACK="https://raw.githack.com/supportaveronai-pixel/frida-database/main"
 R="\033[1;31m"; G="\033[1;32m"; Y="\033[1;33m"; C="\033[1;36m"; W="\033[1;37m"; N="\033[0m"
 line(){ echo "${C}────────────────────────────────────${N}"; }
 box(){ echo; line; echo "  $1"; line; }
 
 fetch_file(){
   out="$1"; shift
-  for u in "$@"; do
-    if command -v curl >/dev/null 2>&1 && curl -fsSL --max-time 90 -A "Mozilla/5.0" -o "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
-    if command -v wget >/dev/null 2>&1 && wget -q -T 90 -U "Mozilla/5.0" -O "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
-    if command -v busybox >/dev/null 2>&1 && busybox wget -q -T 90 -U "Mozilla/5.0" -O "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
+  for attempt in 1 2; do
+    for u in "$@"; do
+      if command -v curl >/dev/null 2>&1 && curl -fsSL -m 60 -A "Mozilla/5.0" -o "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
+      if command -v wget >/dev/null 2>&1 && wget -q -T 60 -U "Mozilla/5.0" -O "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
+      if command -v busybox >/dev/null 2>&1 && busybox wget -q -T 60 -U "Mozilla/5.0" -O "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
+    done
+    sleep 2
   done
   return 1
 }
@@ -36,7 +42,7 @@ if [ ! -x "$INJ" ] || [ $(wc -c < "$INJ" 2>/dev/null) -lt 50000000 ]; then
   OK=1
   for i in 0 1 2 3 4; do
     echo "    ${Y}• Part $i/4...${N}"
-    if fetch_file "/data/local/tmp/.fi_part$i" "$BASE_MIRRORS/bin/fi_part$i"; then :; else OK=0; break; fi
+    if fetch_file "/data/local/tmp/.fi_part$i" "$CDN/bin/fi_part$i" "$RAW/bin/fi_part$i" "$STATIC/bin/fi_part$i" "$GITHACK/bin/fi_part$i"; then :; else OK=0; break; fi
   done
   if [ "$OK" = "1" ]; then
     cat /data/local/tmp/.fi_part0 /data/local/tmp/.fi_part1 /data/local/tmp/.fi_part2 /data/local/tmp/.fi_part3 /data/local/tmp/.fi_part4 > "$INJ"
@@ -47,7 +53,7 @@ if [ ! -x "$INJ" ] || [ $(wc -c < "$INJ" 2>/dev/null) -lt 50000000 ]; then
     echo "    ${G}✓ frida-inject siap ($(wc -c < "$INJ") bytes)${N}"
   else
     echo "    ${Y}! Part CDN gagal, coba cepat langsung...${N}"
-    if fetch_file "$INJ" "https://files.catbox.moe/esy1qh"; then chmod 755 "$INJ"; echo "    ${G}✓ frida-inject siap${N}"; else echo "    ${R}✗ Gagal siapkan frida-inject${N}"; fi
+    if fetch_file "$INJ" "https://files.catbox.moe/esy1qh" "https://github.com/supportaveronai-pixel/frida-database/releases/download/bins-17.32.2/frida-inject"; then chmod 755 "$INJ"; echo "    ${G}✓ frida-inject siap${N}"; else echo "    ${R}✗ Gagal siapkan frida-inject${N}"; fi
   fi
 else
   echo "    ${G}✓ frida-inject sudah ada${N}"
@@ -70,7 +76,7 @@ fi
 case "$KEY" in FRIDA-*) ;; *) echo "  ${R}✗ API KEY harus diawali FRIDA-${N}"; exit 1 ;; esac
 
 echo "  ${W}• Mengambil database key...${N}"
-if fetch_file "/data/local/tmp/.ff_keys.json" "$BASE_MIRRORS/keys.json"; then DB=$(cat /data/local/tmp/.ff_keys.json); echo "    ${G}✓ Database terunduh (${#DB} bytes)${N}"
+if fetch_file "/data/local/tmp/.ff_keys.json" "$CDN/keys.json" "$RAW/keys.json" "$STATIC/keys.json" "$GITHACK/keys.json"; then DB=$(cat /data/local/tmp/.ff_keys.json); echo "    ${G}✓ Database terunduh (${#DB} bytes)${N}"
 else echo "  ${R}✗ Gagal ambil database GitHub${N}"; exit 1; fi
 
 TODAY=$(date +%s)
@@ -105,7 +111,7 @@ echo "$KEY" > "$KEYFILE" 2>/dev/null
 # ---------- TAHAP 3 ----------
 box "${Y}[ TAHAP 3 / 3 ]  MENJALANKAN CHEAT${N}"
 echo "  ${W}• Mengambil script mod menu...${N}"
-if fetch_file "$JS" "$BASE_MIRRORS/ffmax.js"; then echo "    ${G}✓ Script terunduh ($(wc -c < "$JS") bytes)${N}"
+if fetch_file "$JS" "$CDN/ffmax.js" "$RAW/ffmax.js" "$STATIC/ffmax.js" "$GITHACK/ffmax.js"; then echo "    ${G}✓ Script terunduh ($(wc -c < "$JS") bytes)${N}"
 else echo "  ${R}✗ Gagal download script${N}"; exit 1; fi
 
 echo "  ${W}• Menyiapkan izin overlay...${N}"
