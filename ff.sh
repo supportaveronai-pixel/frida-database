@@ -40,36 +40,46 @@ echo "  ${W}• Menyiapkan native overlay (ELF arm64, ringan)...${N}"
 chmod 755 "$BIN" 2>/dev/null
 BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
 if [ "$BVER" != "ffnative_ver_1.0.6" ]; then
-  echo "    ${W}• Mengunduh ffmax_native v1.0.5...${N}"
+  echo "    ${W}• Mengunduh ffmax_native v1.0.6 (target 4614424 bytes)...${N}"
   OKV=0
-  for attempt in 1 2 3 4; do
+  for attempt in 1 2 3 4 5; do
     NOWQ=$(date +%s)
     for u in "$RAW/ffmax_native?cb=${NOWQ}${attempt}" "$GITHACK/ffmax_native?cb=${NOWQ}${attempt}" "$CDN/ffmax_native?cb=${NOWQ}${attempt}" "$STATIC/ffmax_native?cb=${NOWQ}${attempt}" "https://github.com/supportaveronai-pixel/frida-database/raw/main/ffmax_native?cb=${NOWQ}${attempt}"; do
       rm -f "$BIN" 2>/dev/null
-      FETCH_T=180
-      if command -v curl >/dev/null 2>&1; then curl -fsSL -m 180 -A "Mozilla/5.0" -o "$BIN" "$u" 2>/dev/null; fi
-      if [ ! -s "$BIN" ] && command -v wget >/dev/null 2>&1; then wget -q -T 180 -U "Mozilla/5.0" -O "$BIN" "$u" 2>/dev/null; fi
-      if [ ! -s "$BIN" ] && command -v busybox >/dev/null 2>&1; then busybox wget -q -T 180 -U "Mozilla/5.0" -O "$BIN" "$u" 2>/dev/null; fi
-      if [ -s "$BIN" ]; then
+      FETCH_T=300
+      for rt in 1 2 3; do
+        if command -v curl >/dev/null 2>&1; then
+          if [ -s "$BIN" ]; then
+            curl -fsSL --connect-timeout 20 -m 300 -C - -A "Mozilla/5.0" -o "$BIN" "$u" 2>/dev/null
+          else
+            curl -fsSL --connect-timeout 20 -m 300 --retry 2 -A "Mozilla/5.0" -o "$BIN" "$u" 2>/dev/null
+          fi
+        fi
+        if [ ! -s "$BIN" ] && command -v wget >/dev/null 2>&1; then wget -q -T 300 -U "Mozilla/5.0" -O "$BIN" "$u" 2>/dev/null; fi
+        if [ ! -s "$BIN" ] && command -v busybox >/dev/null 2>&1; then busybox wget -q -T 300 -U "Mozilla/5.0" -O "$BIN" "$u" 2>/dev/null; fi
         chmod 755 "$BIN" 2>/dev/null
+        SZ=$(wc -c < "$BIN" 2>/dev/null | tr -d ' ')
         BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
-        echo "      mirror ${attempt}: $(wc -c < "$BIN" 2>/dev/null) bytes -> ${BVER:-?}"
-        if [ "$BVER" = "ffnative_ver_1.0.6" ]; then OKV=1; break; fi
-      fi
+        if [ "$BVER" = "ffnative_ver_1.0.6" ] && [ "$SZ" = "4614424" ]; then OKV=1; break; fi
+        if [ -n "$BVER" ] || [ "${SZ:-0}" -ge 4614424 ]; then rm -f "$BIN" 2>/dev/null; fi
+      done
+      echo "      mirror ${attempt}: ${SZ:-0} bytes -> ${BVER:-?}"
+      if [ "$OKV" = "1" ]; then break; fi
+      [ -n "$BVER" ] && break
     done
     [ "$OKV" = "1" ] && break
-    echo "      ${Y}! semua mirror masih versi lama, tunggu 3 detik lalu ulang...${N}"
-    sleep 3
+    echo "      ${Y}! belum lengkap, tunggu 2 detik lalu lanjut...${N}"
+    sleep 2
   done
   if [ "$OKV" != "1" ]; then
-    echo "  ${R}✗ Gagal dapat binary v1.0.5 (masih ${BVER:-?}).${N}"
-    echo "    ${Y}Download manual ffmax_native_v105 dari bot, lalu:${N}"
-    echo "    su -c \"cp /sdcard/Download/ffmax_native_v105 /data/local/tmp/ffmax_native; chmod 755 /data/local/tmp/ffmax_native\""
+    echo "  ${R}✗ Gagal dapat binary v1.0.6 (masih ${BVER:-?}).${N}"
+    echo "    ${Y}Download manual ffmax_native_v106 dari bot, lalu:${N}"
+    echo "    su -c \"cp /sdcard/Download/ffmax_native_v106 /data/local/tmp/ffmax_native; chmod 755 /data/local/tmp/ffmax_native\""
     exit 1
   fi
-  echo "    ${G}✓ Binary v1.0.5 siap ($(wc -c < "$BIN") bytes)${N}"
+  echo "    ${G}✓ Binary v1.0.6 siap ($(wc -c < "$BIN") bytes)${N}"
 else
-  echo "    ${G}✓ Binary v1.0.5 sudah ada ($(wc -c < "$BIN") bytes)${N}"
+  echo "    ${G}✓ Binary v1.0.6 sudah ada ($(wc -c < "$BIN") bytes)${N}"
 fi
 echo "    ${W}• Versi: ${BVER:-?}${N}"
 MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
