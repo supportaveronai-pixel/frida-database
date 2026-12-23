@@ -84,7 +84,15 @@ if echo "$DB" | grep -q "\"$KEY\""; then
     if [ -n "$EXP" ] && date -u -d "$EXP" +%s >/dev/null 2>&1; then
       EXPTS=$(date -u -d "$EXP" +%s)
       if [ "$EXPTS" -lt "$TODAY" ]; then STATUS="NO"; INFO="KEY expired"
-      else SISA=$(( (EXPTS - TODAY) / 86400 )); [ "$SISA" -lt 0 ] && SISA=0; STATUS="OK"; INFO="$SISA hari"; fi
+      else
+        DIFF=$(( EXPTS - TODAY )); [ "$DIFF" -lt 0 ] && DIFF=0
+        SISA_HARI=$(( (DIFF + 86399) / 86400 ))
+        SISA_JAM=$(( (DIFF % 86400) / 3600 ))
+        SISA_MENIT=$(( (DIFF % 3600) / 60 ))
+        DUR=$(echo "$BLOCK" | grep -o '"duration"[^,}]*' | sed 's/.*"\([^"]*\)"$/\1/')
+        STATUS="OK"; INFO="$SISA_HARI hari (sisa ${SISA_JAM}j ${SISA_MENIT}m)"
+        [ -n "$DUR" ] && INFO="durasi $DUR, $INFO"
+      fi
     else
       STATUS="OK"; INFO="valid"
     fi
