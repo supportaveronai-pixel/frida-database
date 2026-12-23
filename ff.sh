@@ -39,8 +39,8 @@ if pm list packages 2>/dev/null | grep -q "$PKG"; then echo "    ${G}✓ $PKG te
 echo "  ${W}• Menyiapkan native overlay (ELF arm64, ringan)...${N}"
 chmod 755 "$BIN" 2>/dev/null
 BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
-if [ "$BVER" != "ffnative_ver_1.0.7" ]; then
-  echo "    ${W}• Mengunduh ffmax_native v1.0.7 (target 4617080 bytes)...${N}"
+if [ "$BVER" != "ffnative_ver_1.0.8" ]; then
+  echo "    ${W}• Mengunduh ffmax_native v1.0.8 (target 4617416 bytes)...${N}"
   OKV=0
   for attempt in 1 2 3 4 5; do
     NOWQ=$(date +%s)
@@ -60,8 +60,8 @@ if [ "$BVER" != "ffnative_ver_1.0.7" ]; then
         chmod 755 "$BIN" 2>/dev/null
         SZ=$(wc -c < "$BIN" 2>/dev/null | tr -d ' ')
         BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
-        if [ "$BVER" = "ffnative_ver_1.0.7" ] && [ "$SZ" = "4617080" ]; then OKV=1; break; fi
-        if [ -n "$BVER" ] || [ "${SZ:-0}" -ge 4617080 ]; then rm -f "$BIN" 2>/dev/null; fi
+        if [ "$BVER" = "ffnative_ver_1.0.8" ] && [ "$SZ" = "4617416" ]; then OKV=1; break; fi
+        if [ -n "$BVER" ] || [ "${SZ:-0}" -ge 4617416 ]; then rm -f "$BIN" 2>/dev/null; fi
       done
       echo "      mirror ${attempt}: ${SZ:-0} bytes -> ${BVER:-?}"
       if [ "$OKV" = "1" ]; then break; fi
@@ -72,14 +72,14 @@ if [ "$BVER" != "ffnative_ver_1.0.7" ]; then
     sleep 2
   done
   if [ "$OKV" != "1" ]; then
-    echo "  ${R}✗ Gagal dapat binary v1.0.7 (masih ${BVER:-?}).${N}"
+    echo "  ${R}✗ Gagal dapat binary v1.0.8 (masih ${BVER:-?}).${N}"
     echo "    ${Y}Download manual ffmax_native_v106 dari bot, lalu:${N}"
     echo "    su -c \"cp /sdcard/Download/ffmax_native_v106 /data/local/tmp/ffmax_native; chmod 755 /data/local/tmp/ffmax_native\""
     exit 1
   fi
-  echo "    ${G}✓ Binary v1.0.7 siap ($(wc -c < "$BIN") bytes)${N}"
+  echo "    ${G}✓ Binary v1.0.8 siap ($(wc -c < "$BIN") bytes)${N}"
 else
-  echo "    ${G}✓ Binary v1.0.7 sudah ada ($(wc -c < "$BIN") bytes)${N}"
+  echo "    ${G}✓ Binary v1.0.8 sudah ada ($(wc -c < "$BIN") bytes)${N}"
 fi
 echo "    ${W}• Versi: ${BVER:-?}${N}"
 MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
