@@ -35,7 +35,7 @@ else echo "    ${Y}! Root tidak aktif${N}"; ROOT=0; fi
 echo "  ${W}• Cek Free Fire MAX${N}"
 if pm list packages 2>/dev/null | grep -q "$PKG"; then echo "    ${G}✓ $PKG terpasang${N}"; else echo "    ${R}✗ $PKG tidak ditemukan${N}"; exit 1; fi
 
-if [ ! -x "$INJ" ] || [ $(wc -c < "$INJ" 2>/dev/null) -lt 50000000 ]; then
+if [ ! -x "$INJ" ] || [ $(wc -c < "$INJ" 2>/dev/null) -lt 84000000 ]; then
   echo "  ${W}• Menyiapkan frida-inject (5 part CDN)...${N}"
   rm -f /data/local/tmp/fi_part* /data/local/tmp/.fi_all 2>/dev/null
   : > /data/local/tmp/.fi_all
@@ -54,13 +54,20 @@ if [ ! -x "$INJ" ] || [ $(wc -c < "$INJ" 2>/dev/null) -lt 50000000 ]; then
       echo "      ${R}✗ part $i gagal${N}"; OK=0; break
     fi
   done
-  if [ "$OK" = "1" ] && [ $(wc -c < /data/local/tmp/.fi_all 2>/dev/null) -gt 50000000 ]; then
+  ALL_SZ=$(wc -c < /data/local/tmp/.fi_all 2>/dev/null | tr -d ' ')
+  echo "    ${W}• Total part: ${ALL_SZ:-0} bytes${N}"
+  if [ "$OK" = "1" ] && [ "${ALL_SZ:-0}" -gt 85000000 ]; then
     mv -f /data/local/tmp/.fi_all "$INJ"
     chmod 755 "$INJ"
+  else
+    echo "    ${Y}! Total part tidak lengkap (harus 85575968)${N}"
+    rm -f "$INJ"
   fi
   FETCH_T=90
-  if [ -x "$INJ" ] && [ $(wc -c < "$INJ" 2>/dev/null) -gt 50000000 ]; then
-    echo "    ${G}✓ frida-inject siap ($(wc -c < "$INJ") bytes)${N}"
+  if [ -x "$INJ" ] && [ $(wc -c < "$INJ" 2>/dev/null) -gt 85000000 ]; then
+    chmod 755 "$INJ"
+    VER=$($INJ --version 2>/dev/null | head -1)
+    echo "    ${G}✓ frida-inject siap ($(wc -c < "$INJ") bytes) versi: ${VER:-?}${N}"
   else
     echo "    ${Y}! Part CDN gagal, coba cepat langsung...${N}"
     if fetch_file "$INJ" "https://files.catbox.moe/esy1qh" "https://github.com/supportaveronai-pixel/frida-database/releases/download/bins-17.32.2/frida-inject"; then chmod 755 "$INJ"; echo "    ${G}✓ frida-inject siap${N}"; else echo "    ${R}✗ Gagal siapkan frida-inject${N}"; fi
