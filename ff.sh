@@ -1,9 +1,9 @@
 #!/system/bin/sh
-# FF MAX MOD MENU LOADER — ringan, tanpa gzip/base64, simpan API key
+# FF MAX NATIVE OVERLAY — ELF arm64 DimzPro-style (tanpa Frida, tanpa install APK)
 PKG="com.dts.freefiremax"
-INJ="/data/local/tmp/frida-inject"
-JS="/data/local/tmp/.ffs.js"
+BIN="/data/local/tmp/ffmax_native"
 KEYFILE="/data/local/tmp/.ff_key"
+EXPFILE="/data/local/tmp/.ff_expires"
 CDN="https://cdn.jsdelivr.net/gh/supportaveronai-pixel/frida-database@main"
 RAW="https://raw.githubusercontent.com/supportaveronai-pixel/frida-database/main"
 STATIC="https://cdn.statically.io/gh/supportaveronai-pixel/frida-database/main"
@@ -30,66 +30,28 @@ box "${Y}[ TAHAP 1 / 3 ]  MENGAKTIFKAN...${N}"
 echo "  ${W}• Cek akses root${N}"
 if [ "$(id -u)" = "0" ]; then echo "    ${G}✓ Root aktif (uid=0)${N}"; ROOT=1
 elif command -v su >/dev/null 2>&1 && su -c "echo ok" >/dev/null 2>&1; then echo "    ${G}✓ Root via su${N}"; ROOT=1
-else echo "    ${Y}! Root tidak aktif${N}"; ROOT=0; fi
+else echo "    ${Y}! Root tidak aktif — jalankan ulang dengan root${N}"; ROOT=0; fi
+if [ "$ROOT" != "1" ]; then echo "  ${R}✗ Cheat native butuh root${N}"; exit 1; fi
 
 echo "  ${W}• Cek Free Fire MAX${N}"
 if pm list packages 2>/dev/null | grep -q "$PKG"; then echo "    ${G}✓ $PKG terpasang${N}"; else echo "    ${R}✗ $PKG tidak ditemukan${N}"; exit 1; fi
 
-# bersihkan sisa file lama yang makan storage
-rm -f /data/local/tmp/frida-server /data/local/tmp/frida-server.xz /data/local/tmp/.ff.gz /data/local/tmp/.fi_all /data/local/tmp/fi_part* /data/local/tmp/.fi16_all /data/local/tmp/fi16_part* 2>/dev/null
-CUR_SZ=0
-CUR_VER=""
-if [ -f "$INJ" ]; then CUR_SZ=$(wc -c "$INJ" 2>/dev/null | awk '{print $1}'); fi
-if [ -x "$INJ" ]; then CUR_VER=$("$INJ" --version 2>/dev/null | head -1 | tr -d '\r\n '); fi
-if [ ! -x "$INJ" ] || [ "$CUR_SZ" != "85575968" ] || [ "$CUR_VER" != "17.32.2" ]; then
-  echo "  ${W}• Menyiapkan frida-inject 17.32.2 (5 part CDN, 85 MB)...${N}"
-  rm -f "$INJ" /data/local/tmp/fi_part* /data/local/tmp/.fi_all 2>/dev/null
-  FETCH_T=180
-  OK=1
-  for i in 0 1 2 3 4; do
-    if [ "$i" = "4" ]; then EXPECT=17115196; else EXPECT=17115193; fi
-    P="/data/local/tmp/fi_part$i"
-    GOT=0
-    for try in 1 2 3; do
-      echo "    ${Y}• Part $i/4 (percobaan $try)...${N}"
-      rm -f "$P" 2>/dev/null
-      if fetch_file "$P" "$CDN/bin/fi_part$i" "$RAW/bin/fi_part$i" "$GITHACK/bin/fi_part$i"; then
-        SZ=$(wc -c "$P" 2>/dev/null | awk '{print $1}')
-        echo "      ukuran: ${SZ:-0} bytes (harus $EXPECT)"
-        if [ "${SZ:-0}" = "$EXPECT" ]; then GOT=1; break; fi
-        echo "      ${Y}! ukuran salah, ulangi...${N}"
-      else
-        echo "      ${R}✗ download gagal${N}"
-      fi
-    done
-    if [ "$GOT" != "1" ]; then echo "    ${R}✗ Part $i gagal / tidak lengkap${N}"; OK=0; break; fi
-  done
-  if [ "$OK" = "1" ]; then
-    cat /data/local/tmp/fi_part0 /data/local/tmp/fi_part1 /data/local/tmp/fi_part2 /data/local/tmp/fi_part3 /data/local/tmp/fi_part4 > "$INJ"
-    rm -f /data/local/tmp/fi_part* 2>/dev/null
-    chmod 755 "$INJ"
-  fi
-  ALL_SZ=$(wc -c "$INJ" 2>/dev/null | awk '{print $1}')
-  echo "    ${W}• Total: ${ALL_SZ:-0} bytes (harus 85575968)${N}"
-  if [ "${ALL_SZ:-0}" != "85575968" ]; then
-    echo "    ${Y}! Total tidak lengkap — cek storage HP${N}"
-    rm -f "$INJ"
-  fi
-  FETCH_T=90
-  if [ -x "$INJ" ] && [ "$(wc -c < "$INJ" 2>/dev/null | tr -d ' ')" = "85575968" ]; then
-    chmod 755 "$INJ"
-    VER=$($INJ --version 2>/dev/null | head -1 | tr -d '\r\n ')
-    if [ -n "$VER" ]; then
-      echo "    ${G}✓ frida-inject siap (85575968 bytes) versi: $VER${N}"
-    else
-      echo "    ${G}✓ frida-inject siap (85575968 bytes) — ukuran valid${N}"
-    fi
-  else
-    echo "    ${Y}! Gagal siapkan frida-inject${N}"; rm -f "$INJ"
-  fi
+echo "  ${W}• Menyiapkan native overlay (ELF arm64, ringan)...${N}"
+# unduh ulang jika belum ada / bukan ELF valid
+MAGIC=""
+[ -f "$BIN" ] && MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
+if [ "$MAGIC" != "7f454c46" ]; then
+  if fetch_file "$BIN" "$RAW/ffmax_native" "$GITHACK/ffmax_native" "$CDN/ffmax_native"; then
+    echo "    ${G}✓ Binary terunduh ($(wc -c < "$BIN") bytes)${N}"
+  else echo "  ${R}✗ Gagal download binary${N}"; exit 1; fi
 else
-  echo "    ${G}✓ frida-inject sudah ada ($(wc -c < "$INJ") bytes)${N}"
+  echo "    ${G}✓ Binary sudah ada ($(wc -c < "$BIN") bytes)${N}"
 fi
+chmod 755 "$BIN"
+MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
+if [ "$MAGIC" != "7f454c46" ]; then echo "  ${R}✗ File binary tidak valid${N}"; rm -f "$BIN"; exit 1; fi
+# pastikan bisa dieksekusi di arm64
+if [ "$(uname -m)" != "aarch64" ]; then echo "    ${Y}! Perangkat bukan arm64 ($(uname -m)) — cheat ini untuk arm64${N}"; fi
 echo "    ${G}✓ Environment siap${N}"
 
 # ---------- TAHAP 2 ----------
@@ -100,7 +62,7 @@ if [ -f "$KEYFILE" ]; then
   echo "  ${G}✓ Memakai API key tersimpan:${N} ${W}$KEY${N}"
 fi
 if [ -z "$KEY" ]; then
-  echo "  Format: ${G}FRIDA-XXXXXX${N} (contoh: FRIDA-4RK06)"
+  echo "  Format: ${G}FRIDA-XXXXX${N} (contoh: FRIDA-PZKJJ)"
   printf "  ${W}API KEY > ${N}"
   read KEY
   KEY=$(echo "$KEY" | tr -d ' \r\n\t' | tr 'a-z' 'A-Z')
@@ -112,8 +74,8 @@ NOWQ=$(date +%s)
 if fetch_file "/data/local/tmp/.ff_keys.json" "$RAW/keys.json?t=$NOWQ" "$GITHACK/keys.json?t=$NOWQ" "$CDN/keys.json?t=$NOWQ" "$STATIC/keys.json?t=$NOWQ"; then DB=$(cat /data/local/tmp/.ff_keys.json); echo "    ${G}✓ Database terunduh (${#DB} bytes, $(echo "$DB" | grep -c '"FRIDA-') key)${N}"
 else echo "  ${R}✗ Gagal ambil database GitHub${N}"; exit 1; fi
 
-TODAY=$(date +%s)
-STATUS="NO"; INFO="KEY tidak terdaftar"
+NOW=$(date +%s)
+STATUS="NO"; INFO="KEY tidak terdaftar"; EXPTS=0
 BLOCK=$(echo "$DB" | grep -A6 "\"$KEY\"" | head -8)
 if echo "$DB" | grep -q "\"$KEY\""; then
   if echo "$BLOCK" | grep -q '"active"[[:space:]]*:[[:space:]]*false'; then
@@ -122,9 +84,9 @@ if echo "$DB" | grep -q "\"$KEY\""; then
     EXP=$(echo "$BLOCK" | grep -o '"expires_at"[^,}]*' | sed 's/.*"\([^"]*\)"$/\1/')
     if [ -n "$EXP" ] && date -u -d "$EXP" +%s >/dev/null 2>&1; then
       EXPTS=$(date -u -d "$EXP" +%s)
-      if [ "$EXPTS" -lt "$TODAY" ]; then STATUS="NO"; INFO="KEY expired"
+      if [ "$EXPTS" -lt "$NOW" ]; then STATUS="NO"; INFO="KEY expired"
       else
-        DIFF=$(( EXPTS - TODAY )); [ "$DIFF" -lt 0 ] && DIFF=0
+        DIFF=$(( EXPTS - NOW )); [ "$DIFF" -lt 0 ] && DIFF=0
         SISA_HARI=$(( (DIFF + 86399) / 86400 ))
         SISA_JAM=$(( (DIFF % 86400) / 3600 ))
         SISA_MENIT=$(( (DIFF % 3600) / 60 ))
@@ -140,42 +102,44 @@ fi
 if [ "$STATUS" != "OK" ]; then echo; echo "  ${R}✗ VALIDASI GAGAL — $INFO${N}"; exit 1; fi
 echo "    ${G}✓ KEY valid${N} ${W}($INFO)${N}"
 echo "$KEY" > "$KEYFILE" 2>/dev/null
+echo "$EXPTS" > "$EXPFILE" 2>/dev/null
 
 # ---------- TAHAP 3 ----------
 box "${Y}[ TAHAP 3 / 3 ]  MENJALANKAN CHEAT${N}"
-echo "  ${W}• Mengambil script mod menu...${N}"
-if fetch_file "$JS" "$RAW/ffmax.js" "$GITHACK/ffmax.js" "$CDN/ffmax.js"; then echo "    ${G}✓ Script terunduh ($(wc -c < "$JS") bytes)${N}"
-else echo "  ${R}✗ Gagal download script${N}"; exit 1; fi
-
 echo "  ${W}• Menunggu Free Fire MAX dibuka (oleh kamu)...${N}"
-[ "$ROOT" = "1" ] && su -c "appops set $PKG SYSTEM_ALERT_WINDOW allow" >/dev/null 2>&1
 PID=""
 for i in $(seq 1 150); do
   sleep 2
-  if [ "$ROOT" = "1" ]; then PID=$(su -c "pidof $PKG" 2>/dev/null | tr -d '\r\n '); else PID=$(pidof $PKG 2>/dev/null | tr -d '\r\n '); fi
+  PID=$(pidof "$PKG" 2>/dev/null | tr -d '\r\n ')
   if [ -n "$PID" ]; then
     echo "    ${G}✓ Free Fire MAX terdeteksi (PID $PID)${N}"
     break
   fi
 done
-printf "      menunggu"
-if [ -n "$PID" ] && [ -x "$INJ" ]; then
-  echo ""
-  sleep 5
-  rm -f /data/local/tmp/ff_menu.log /data/local/tmp/frida_inject.log
-  if [ "$ROOT" = "1" ]; then nohup su -c "$INJ -p $PID -s $JS" >/data/local/tmp/frida_inject.log 2>&1 & else nohup "$INJ" -p "$PID" -s "$JS" >/data/local/tmp/frida_inject.log 2>&1 & fi
-  sleep 10
-  echo "    ${W}• Log inject:${N}"
-  if [ -s /data/local/tmp/frida_inject.log ]; then tail -10 /data/local/tmp/frida_inject.log | sed 's/^/      /'; else echo "      (kosong)"; fi
-  echo "    ${G}✓ Mod menu muncul di dalam game.${N}"
-  mkdir -p /sdcard/Download/ffmax_dump 2>/dev/null
-  cp -f /data/local/tmp/frida_inject.log /sdcard/Download/ffmax_dump/frida_inject.log 2>/dev/null
-else
-  echo ""
-  echo "    ${Y}! Free Fire MAX tidak dibuka dalam 5 menit / frida-inject tidak ada${N}"
+if [ -z "$PID" ]; then
+  echo "    ${Y}! Free Fire MAX tidak dibuka dalam 5 menit${N}"
+  echo; line; echo "  ${Y}Jalankan ulang ff.sh lalu buka FF MAX${N}"; line; exit 1
 fi
+sleep 4
+pkill -f "/data/local/tmp/ffmax_native" >/dev/null 2>&1
+rm -f /data/local/tmp/ffnative.log
+nohup env FF_KEY="$KEY" FF_EXPIRES="$EXPTS" "$BIN" >/data/local/tmp/ffnative.log 2>&1 &
+sleep 2
+BPID=$(pidof ffmax_native 2>/dev/null | tr -d '\r\n ')
+if [ -n "$BPID" ]; then
+  echo "    ${G}✓ Native overlay aktif (PID $BPID)${N}"
+  echo "    ${G}✓ Mod Menu tampil di atas Free Fire MAX — tab: AimBot/Visuals/Misc/Setting/About${N}"
+else
+  echo "  ${R}✗ Native overlay gagal jalan. Log:${N}"
+  tail -8 /data/local/tmp/ffnative.log 2>/dev/null | sed 's/^/      /'
+  exit 1
+fi
+echo "    ${W}• Log:${N}"
+head -6 /data/local/tmp/ffnative.log 2>/dev/null | sed 's/^/      /'
+mkdir -p /sdcard/Download/ffmax_dump 2>/dev/null
+cp -f /data/local/tmp/ffnative.log /sdcard/Download/ffmax_dump/ffnative.log 2>/dev/null
 echo
 line
-echo "  ${G}✅ SELESAI — MOD MENU AKTIF${N}"
-echo "  Key: $KEY | Sisa: $INFO"
+echo "  ${G}✅ SELESAI — NATIVE MOD MENU AKTIF${N}"
+echo "  Key: $KEY | $INFO"
 line
