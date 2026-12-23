@@ -108,7 +108,8 @@ fi
 case "$KEY" in FRIDA-*) ;; *) echo "  ${R}✗ API KEY harus diawali FRIDA-${N}"; exit 1 ;; esac
 
 echo "  ${W}• Mengambil database key...${N}"
-if fetch_file "/data/local/tmp/.ff_keys.json" "$CDN/keys.json" "$RAW/keys.json" "$STATIC/keys.json" "$GITHACK/keys.json"; then DB=$(cat /data/local/tmp/.ff_keys.json); echo "    ${G}✓ Database terunduh (${#DB} bytes)${N}"
+NOWQ=$(date +%s)
+if fetch_file "/data/local/tmp/.ff_keys.json" "$RAW/keys.json?t=$NOWQ" "$GITHACK/keys.json?t=$NOWQ" "$CDN/keys.json?t=$NOWQ" "$STATIC/keys.json?t=$NOWQ"; then DB=$(cat /data/local/tmp/.ff_keys.json); echo "    ${G}✓ Database terunduh (${#DB} bytes, $(echo "$DB" | grep -c '"FRIDA-') key)${N}"
 else echo "  ${R}✗ Gagal ambil database GitHub${N}"; exit 1; fi
 
 TODAY=$(date +%s)
