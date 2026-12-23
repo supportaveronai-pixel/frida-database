@@ -13,6 +13,13 @@
       "duration": "1d",
       "active": true,
       "used_by": null
+    },
+    "FRIDA-PZKJJ": {
+      "created_at": "2026-12-23T07:36:22.629513+00:00",
+      "expires_at": "2027-01-22T07:36:22.629513+00:00",
+      "duration": "30d",
+      "active": true,
+      "used_by": null
     }
   }
 }
