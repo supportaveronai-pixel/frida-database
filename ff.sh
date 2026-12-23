@@ -38,7 +38,8 @@ if pm list packages 2>/dev/null | grep -q "$PKG"; then echo "    ${G}✓ $PKG te
 # bersihkan sisa file lama yang makan storage
 rm -f /data/local/tmp/frida-server /data/local/tmp/frida-server.xz /data/local/tmp/.ff.gz /data/local/tmp/.fi_all /data/local/tmp/fi_part* /data/local/tmp/.fi16_all /data/local/tmp/fi16_part* 2>/dev/null
 CUR_SZ=$(wc -c < "$INJ" 2>/dev/null | tr -d ' ')
-CUR_VER=$("$INJ" --version 2>/dev/null | head -1 | tr -d '\r\n ')
+CUR_VER=""
+if [ -x "$INJ" ]; then CUR_VER=$("$INJ" --version 2>/dev/null | head -1 | tr -d '\r\n '); fi
 if [ ! -x "$INJ" ] || [ "$CUR_SZ" != "85575968" ] || [ "$CUR_VER" != "17.32.2" ]; then
   echo "  ${W}• Menyiapkan frida-inject 17.32.2 (5 part CDN, 85 MB)...${N}"
   echo "    ${Y}• (file lama: ${CUR_SZ:-0} bytes, versi: ${CUR_VER:-?} — dihapus & unduh ulang)${N}"
