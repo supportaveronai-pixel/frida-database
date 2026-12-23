@@ -37,11 +37,14 @@ echo "  ${W}• Cek Free Fire MAX${N}"
 if pm list packages 2>/dev/null | grep -q "$PKG"; then echo "    ${G}✓ $PKG terpasang${N}"; else echo "    ${R}✗ $PKG tidak ditemukan${N}"; exit 1; fi
 
 echo "  ${W}• Menyiapkan native overlay (ELF arm64, ringan)...${N}"
-# unduh ulang jika belum ada / bukan ELF valid
-MAGIC=""
+# unduh ulang jika belum ada / bukan ELF valid / versi lama
+MAGIC=""; BVER=""
 [ -f "$BIN" ] && MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
-if [ "$MAGIC" != "7f454c46" ]; then
-  if fetch_file "$BIN" "$RAW/ffmax_native" "$GITHACK/ffmax_native" "$CDN/ffmax_native"; then
+[ -x "$BIN" ] && BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n ')
+if [ "$MAGIC" != "7f454c46" ] || [ "$BVER" != "ffmax_native 1.0.1" ]; then
+  rm -f "$BIN" 2>/dev/null
+  FETCH_T=180
+  if fetch_file "$BIN" "$RAW/ffmax_native?v=101" "$GITHACK/ffmax_native?v=101" "$CDN/ffmax_native?v=101"; then
     echo "    ${G}✓ Binary terunduh ($(wc -c < "$BIN") bytes)${N}"
   else echo "  ${R}✗ Gagal download binary${N}"; exit 1; fi
 else
@@ -50,6 +53,8 @@ fi
 chmod 755 "$BIN"
 MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
 if [ "$MAGIC" != "7f454c46" ]; then echo "  ${R}✗ File binary tidak valid${N}"; rm -f "$BIN"; exit 1; fi
+BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n ')
+echo "    ${W}• Versi: ${BVER:-?}${N}"
 # pastikan bisa dieksekusi di arm64
 if [ "$(uname -m)" != "aarch64" ]; then echo "    ${Y}! Perangkat bukan arm64 ($(uname -m)) — cheat ini untuk arm64${N}"; fi
 echo "    ${G}✓ Environment siap${N}"
@@ -123,7 +128,11 @@ fi
 sleep 4
 pkill -f "/data/local/tmp/ffmax_native" >/dev/null 2>&1
 rm -f /data/local/tmp/ffnative.log
-nohup env FF_KEY="$KEY" FF_EXPIRES="$EXPTS" "$BIN" >/data/local/tmp/ffnative.log 2>&1 &
+if command -v setsid >/dev/null 2>&1; then
+  setsid env FF_KEY="$KEY" FF_EXPIRES="$EXPTS" "$BIN" </dev/null >/data/local/tmp/ffnative.log 2>&1 &
+else
+  nohup env FF_KEY="$KEY" FF_EXPIRES="$EXPTS" "$BIN" </dev/null >/data/local/tmp/ffnative.log 2>&1 &
+fi
 sleep 2
 BPID=$(pidof ffmax_native 2>/dev/null | tr -d '\r\n ')
 if [ -n "$BPID" ]; then
