@@ -41,10 +41,10 @@ echo "  ${W}• Menyiapkan native overlay (ELF arm64, ringan)...${N}"
 MAGIC=""; BVER=""
 [ -f "$BIN" ] && MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
 [ -x "$BIN" ] && BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
-if [ "$MAGIC" != "7f454c46" ] || [ "$BVER" != "ffnative_ver_1.0.4" ]; then
+if [ "$MAGIC" != "7f454c46" ] || [ "$BVER" != "ffnative_ver_1.0.5" ]; then
   rm -f "$BIN" 2>/dev/null
   FETCH_T=180
-  if fetch_file "$BIN" "$RAW/ffmax_native?v=104" "$GITHACK/ffmax_native?v=104" "$CDN/ffmax_native?v=104"; then
+  if fetch_file "$BIN" "$RAW/ffmax_native?v=105" "$GITHACK/ffmax_native?v=105" "$CDN/ffmax_native?v=105"; then
     echo "    ${G}✓ Binary terunduh ($(wc -c < "$BIN") bytes)${N}"
   else echo "  ${R}✗ Gagal download binary${N}"; exit 1; fi
 else
@@ -54,7 +54,7 @@ chmod 755 "$BIN"
 MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
 if [ "$MAGIC" != "7f454c46" ]; then echo "  ${R}✗ File binary tidak valid${N}"; rm -f "$BIN"; exit 1; fi
 BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
-if [ "$BVER" != "ffnative_ver_1.0.4" ]; then
+if [ "$BVER" != "ffnative_ver_1.0.5" ]; then
   echo "    ${Y}! Versi lama terdeteksi (${BVER:-?}), unduh ulang pakai cache-buster...${N}"
   rm -f "$BIN"
   NOWQ=$(date +%s)
@@ -64,8 +64,8 @@ if [ "$BVER" != "ffnative_ver_1.0.4" ]; then
   BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
 fi
 echo "    ${W}• Versi: ${BVER:-?}${N}"
-if [ "$BVER" != "ffnative_ver_1.0.4" ]; then
-  echo "  ${R}✗ Gagal dapat binary v1.0.4 (masih ${BVER:-?}). Coba lagi / ganti jaringan.${N}"
+if [ "$BVER" != "ffnative_ver_1.0.5" ]; then
+  echo "  ${R}✗ Gagal dapat binary v1.0.5 (masih ${BVER:-?}). Coba lagi / ganti jaringan.${N}"
   exit 1
 fi
 # pastikan bisa dieksekusi di arm64
