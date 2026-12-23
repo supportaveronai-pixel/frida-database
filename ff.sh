@@ -8,6 +8,19 @@ FRIDA_SCRIPT_URL="https://raw.githubusercontent.com/supportaveronai-pixel/frida-
 PKG="com.dts.freefiremax"
 CACHE="/data/local/tmp/.ff_keys.json"
 
+# fetch_file <output> <url1> <url2> ...
+fetch_file(){
+  out="$1"; shift
+  for u in "$@"; do
+    if command -v curl >/dev/null 2>&1 && curl -fsSL -m 25 -A "Mozilla/5.0" -o "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
+    if command -v wget >/dev/null 2>&1 && wget -q -T 25 -U "Mozilla/5.0" -O "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
+    if command -v busybox >/dev/null 2>&1 && busybox wget -q -T 25 -U "Mozilla/5.0" -O "$out" "$u" 2>/dev/null && [ -s "$out" ]; then return 0; fi
+  done
+  return 1
+}
+KEYS_URLS="https://cdn.jsdelivr.net/gh/supportaveronai-pixel/frida-database@main/keys.json https://raw.githubusercontent.com/supportaveronai-pixel/frida-database/main/keys.json https://github.com/supportaveronai-pixel/frida-database/raw/main/keys.json"
+SCRIPT_URLS="https://cdn.jsdelivr.net/gh/supportaveronai-pixel/frida-database@main/ffmax.js https://raw.githubusercontent.com/supportaveronai-pixel/frida-database/main/ffmax.js https://github.com/supportaveronai-pixel/frida-database/raw/main/ffmax.js"
+
 R="\033[1;31m"; G="\033[1;32m"; Y="\033[1;33m"; C="\033[1;36m"; W="\033[1;37m"; N="\033[0m"
 line(){ echo "${C}────────────────────────────────────${N}"; }
 box(){ echo; line; echo "  $1"; line; }
@@ -30,7 +43,7 @@ FS_URL="https://github.com/frida/frida/releases/download/17.32.2/frida-server-17
 if [ ! -x "$FS_TMP" ]; then
   echo "    ${Y}• frida-server belum ada, mengunduh otomatis...${N}"
   DL="/data/local/tmp/frida-server.xz"
-  (curl -fsSL -m 120 -o "$DL" "$FS_URL" 2>/dev/null || wget -q -O "$DL" "$FS_URL" 2>/dev/null)
+  fetch_file "$DL" "$FS_URL"
   if [ -s "$DL" ]; then
     if command -v xz >/dev/null 2>&1; then xz -d -f "$DL" 2>/dev/null; mv -f /data/local/tmp/frida-server /data/local/tmp/frida-server 2>/dev/null; fi
     # fallback: hasil xz -d nama file tanpa .xz
@@ -62,10 +75,11 @@ esac
 [ -z "$KEY" ] && { echo "  ${R}✗ API KEY kosong${N}"; exit 1; }
 
 echo "  ${W}• Mengambil database key dari GitHub...${N}"
-if curl -fsSL -m 20 "$KEYS_URL" -o "$CACHE" 2>/dev/null || wget -q -O "$CACHE" "$KEYS_URL" 2>/dev/null; then
+if fetch_file "$CACHE" $KEYS_URLS; then
   DB=$(cat "$CACHE")
+  echo "    ${G}✓ Database terunduh (${#DB} bytes)${N}"
 else
-  echo "  ${R}✗ Gagal ambil database GitHub (cek koneksi / URL)${N}"; exit 1
+  echo "  ${R}✗ Gagal ambil database GitHub (cek internet / coba lagi)${N}"; exit 1
 fi
 
 TODAY=$(date +%s)
@@ -98,8 +112,8 @@ echo "    ${G}✓ KEY valid${N} ${W}($INFO)${N}"
 box "${Y}[ TAHAP 3 / 3 ]  MENJALANKAN CHEAT${N}"
 echo "  ${W}• Mengambil script Frida terbaru...${N}"
 SAVE="/data/local/tmp/ffmax.js"
-if curl -fsSL -m 30 "$FRIDA_SCRIPT_URL" -o "$SAVE" 2>/dev/null || wget -q -O "$SAVE" "$FRIDA_SCRIPT_URL" 2>/dev/null; then
-  echo "    ${G}✓ Script terunduh${N}"
+if fetch_file "$SAVE" $SCRIPT_URLS; then
+  echo "    ${G}✓ Script terunduh ($(wc -c < "$SAVE" 2>/dev/null) bytes)${N}"
 else
   echo "    ${R}✗ Gagal download script${N}"; exit 1
 fi
