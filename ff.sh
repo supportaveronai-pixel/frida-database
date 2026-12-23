@@ -40,11 +40,11 @@ echo "  ${W}• Menyiapkan native overlay (ELF arm64, ringan)...${N}"
 # unduh ulang jika belum ada / bukan ELF valid / versi lama
 MAGIC=""; BVER=""
 [ -f "$BIN" ] && MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
-[ -x "$BIN" ] && BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n ')
-if [ "$MAGIC" != "7f454c46" ] || [ "$BVER" != "ffmax_native 1.0.2" ]; then
+[ -x "$BIN" ] && BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
+if [ "$MAGIC" != "7f454c46" ] || [ "$BVER" != "ffnative_ver_1.0.3" ]; then
   rm -f "$BIN" 2>/dev/null
   FETCH_T=180
-  if fetch_file "$BIN" "$RAW/ffmax_native?v=102" "$GITHACK/ffmax_native?v=102" "$CDN/ffmax_native?v=102"; then
+  if fetch_file "$BIN" "$RAW/ffmax_native?v=103" "$GITHACK/ffmax_native?v=103" "$CDN/ffmax_native?v=103"; then
     echo "    ${G}✓ Binary terunduh ($(wc -c < "$BIN") bytes)${N}"
   else echo "  ${R}✗ Gagal download binary${N}"; exit 1; fi
 else
@@ -53,7 +53,7 @@ fi
 chmod 755 "$BIN"
 MAGIC=$(dd if="$BIN" bs=1 count=4 2>/dev/null | od -An -tx1 | tr -d ' \n')
 if [ "$MAGIC" != "7f454c46" ]; then echo "  ${R}✗ File binary tidak valid${N}"; rm -f "$BIN"; exit 1; fi
-BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n ')
+BVER=$("$BIN" -v 2>/dev/null | tr -d '\r\n')
 echo "    ${W}• Versi: ${BVER:-?}${N}"
 # pastikan bisa dieksekusi di arm64
 if [ "$(uname -m)" != "aarch64" ]; then echo "    ${Y}! Perangkat bukan arm64 ($(uname -m)) — cheat ini untuk arm64${N}"; fi
