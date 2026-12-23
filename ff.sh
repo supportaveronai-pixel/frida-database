@@ -35,9 +35,11 @@ else echo "    ${Y}! Root tidak aktif${N}"; ROOT=0; fi
 echo "  ${W}• Cek Free Fire MAX${N}"
 if pm list packages 2>/dev/null | grep -q "$PKG"; then echo "    ${G}✓ $PKG terpasang${N}"; else echo "    ${R}✗ $PKG tidak ditemukan${N}"; exit 1; fi
 
-if [ ! -x "$INJ" ] || [ $(wc -c < "$INJ" 2>/dev/null) -lt 84000000 ]; then
-  echo "  ${W}• Menyiapkan frida-inject (5 part CDN)...${N}"
-  rm -f /data/local/tmp/fi_part* /data/local/tmp/.fi_all 2>/dev/null
+# bersihkan sisa file lama yang makan storage
+rm -f /data/local/tmp/frida-server /data/local/tmp/frida-server.xz /data/local/tmp/.ff.gz /data/local/tmp/.fi_all /data/local/tmp/fi_part* /data/local/tmp/.fi16_all /data/local/tmp/fi16_part* 2>/dev/null
+if [ ! -x "$INJ" ] || [ $(wc -c < "$INJ" 2>/dev/null) -lt 85000000 ]; then
+  echo "  ${W}• Menyiapkan frida-inject 17.32.2 (5 part CDN, 85 MB)...${N}"
+  rm -f "$INJ" /data/local/tmp/.fi_all 2>/dev/null
   : > /data/local/tmp/.fi_all
   FETCH_T=180
   OK=1
@@ -55,12 +57,12 @@ if [ ! -x "$INJ" ] || [ $(wc -c < "$INJ" 2>/dev/null) -lt 84000000 ]; then
     fi
   done
   ALL_SZ=$(wc -c < /data/local/tmp/.fi_all 2>/dev/null | tr -d ' ')
-  echo "    ${W}• Total part: ${ALL_SZ:-0} bytes${N}"
+  echo "    ${W}• Total part: ${ALL_SZ:-0} bytes (harus 85575968)${N}"
   if [ "$OK" = "1" ] && [ "${ALL_SZ:-0}" -gt 85000000 ]; then
     mv -f /data/local/tmp/.fi_all "$INJ"
     chmod 755 "$INJ"
   else
-    echo "    ${Y}! Total part tidak lengkap (harus 85575968)${N}"
+    echo "    ${Y}! Total part tidak lengkap — cek storage HP (butuh ~90MB kosong)${N}"
     rm -f "$INJ"
   fi
   FETCH_T=90
@@ -69,11 +71,10 @@ if [ ! -x "$INJ" ] || [ $(wc -c < "$INJ" 2>/dev/null) -lt 84000000 ]; then
     VER=$($INJ --version 2>/dev/null | head -1)
     echo "    ${G}✓ frida-inject siap ($(wc -c < "$INJ") bytes) versi: ${VER:-?}${N}"
   else
-    echo "    ${Y}! Part CDN gagal, coba cepat langsung...${N}"
-    if fetch_file "$INJ" "https://files.catbox.moe/esy1qh" "https://github.com/supportaveronai-pixel/frida-database/releases/download/bins-17.32.2/frida-inject"; then chmod 755 "$INJ"; echo "    ${G}✓ frida-inject siap${N}"; else echo "    ${R}✗ Gagal siapkan frida-inject${N}"; fi
+    echo "    ${Y}! Gagal siapkan frida-inject${N}"
   fi
 else
-  echo "    ${G}✓ frida-inject sudah ada${N}"
+  echo "    ${G}✓ frida-inject sudah ada ($(wc -c < "$INJ") bytes)${N}"
 fi
 echo "    ${G}✓ Environment siap${N}"
 
